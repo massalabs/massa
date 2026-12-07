@@ -190,6 +190,19 @@ pub enum Denunciation {
 
 #[allow(dead_code)]
 impl Denunciation {
+    /// Key pair version of the denunciation: the highest version among its public key and
+    /// its two signatures.
+    pub fn keypair_version(&self) -> u64 {
+        let (public_key, signature_1, signature_2) = match self {
+            Denunciation::Endorsement(de) => (&de.public_key, &de.signature_1, &de.signature_2),
+            Denunciation::BlockHeader(de) => (&de.public_key, &de.signature_1, &de.signature_2),
+        };
+        public_key
+            .get_version()
+            .max(signature_1.get_version())
+            .max(signature_2.get_version())
+    }
+
     /// Check if it is a Denunciation of several endorsements
     pub fn is_for_endorsement(&self) -> bool {
         matches!(self, Denunciation::Endorsement(_))
@@ -290,11 +303,11 @@ impl Denunciation {
                 );
 
                 (
-                    de.signature_1,
-                    de.signature_2,
+                    de.signature_1.clone(),
+                    de.signature_2.clone(),
                     hash_1,
                     hash_2,
-                    de.public_key,
+                    de.public_key.clone(),
                 )
             }
             Denunciation::BlockHeader(de) => {
@@ -312,11 +325,11 @@ impl Denunciation {
                 );
 
                 (
-                    de.signature_1,
-                    de.signature_2,
+                    de.signature_1.clone(),
+                    de.signature_2.clone(),
                     hash_1,
                     hash_2,
-                    de.public_key,
+                    de.public_key.clone(),
                 )
             }
         };
@@ -408,11 +421,11 @@ impl TryFrom<(&SecureShareEndorsement, &SecureShareEndorsement, u64)> for Denunc
             .verify_signature(&s_e2_hash, &s_e2.signature)?;
 
         Ok(Denunciation::Endorsement(EndorsementDenunciation {
-            public_key: s_e1.content_creator_pub_key,
+            public_key: s_e1.content_creator_pub_key.clone(),
             slot: s_e1.content.slot,
             index: s_e1.content.index,
-            signature_1: s_e1.signature,
-            signature_2: s_e2.signature,
+            signature_1: s_e1.signature.clone(),
+            signature_2: s_e2.signature.clone(),
             hash_1: *s_e1_hash_content,
             hash_2: *s_e2_hash_content,
         }))
@@ -462,10 +475,10 @@ impl TryFrom<(&SecuredHeader, &SecuredHeader, u64)> for Denunciation {
             .verify_signature(&s_bh2_hash, &s_bh2.signature)?;
 
         Ok(Denunciation::BlockHeader(BlockHeaderDenunciation {
-            public_key: s_bh1.content_creator_pub_key,
+            public_key: s_bh1.content_creator_pub_key.clone(),
             slot: s_bh1.content.slot,
-            signature_1: s_bh1.signature,
-            signature_2: s_bh2.signature,
+            signature_1: s_bh1.signature.clone(),
+            signature_2: s_bh2.signature.clone(),
             hash_1: *s_bh1_hash_content,
             hash_2: *s_bh2_hash_content,
         }))
@@ -1123,11 +1136,11 @@ impl DenunciationPrecursor {
 impl From<&SecureShareEndorsement> for DenunciationPrecursor {
     fn from(value: &SecureShareEndorsement) -> Self {
         DenunciationPrecursor::Endorsement(EndorsementDenunciationPrecursor {
-            public_key: value.content_creator_pub_key,
+            public_key: value.content_creator_pub_key.clone(),
             slot: value.content.slot,
             index: value.content.index,
             hash: *value.id.get_hash(),
-            signature: value.signature,
+            signature: value.signature.clone(),
         })
     }
 }
@@ -1135,10 +1148,10 @@ impl From<&SecureShareEndorsement> for DenunciationPrecursor {
 impl From<&SecuredHeader> for DenunciationPrecursor {
     fn from(value: &SecuredHeader) -> Self {
         DenunciationPrecursor::BlockHeader(BlockHeaderDenunciationPrecursor {
-            public_key: value.content_creator_pub_key,
+            public_key: value.content_creator_pub_key.clone(),
             slot: value.content.slot,
             hash: *value.id.get_hash(),
-            signature: value.signature,
+            signature: value.signature.clone(),
         })
     }
 }
@@ -1187,10 +1200,10 @@ impl TryFrom<(&DenunciationPrecursor, &DenunciationPrecursor, u64)> for Denuncia
                     .verify_signature(&de_p_blkh_2_hash, &de_p_blkh_2.signature)?;
 
                 Ok(Denunciation::BlockHeader(BlockHeaderDenunciation {
-                    public_key: de_p_blkh_1.public_key,
+                    public_key: de_p_blkh_1.public_key.clone(),
                     slot: de_p_blkh_1.slot,
-                    signature_1: de_p_blkh_1.signature,
-                    signature_2: de_p_blkh_2.signature,
+                    signature_1: de_p_blkh_1.signature.clone(),
+                    signature_2: de_p_blkh_2.signature.clone(),
                     hash_1: de_p_blkh_1.hash,
                     hash_2: de_p_blkh_2.hash,
                 }))
@@ -1234,11 +1247,11 @@ impl TryFrom<(&DenunciationPrecursor, &DenunciationPrecursor, u64)> for Denuncia
                     .verify_signature(&de_p_endo_2_hash, &de_p_endo_2.signature)?;
 
                 Ok(Denunciation::Endorsement(EndorsementDenunciation {
-                    public_key: de_p_endo_1.public_key,
+                    public_key: de_p_endo_1.public_key.clone(),
                     slot: de_p_endo_1.slot,
                     index: de_p_endo_1.index,
-                    signature_1: de_p_endo_1.signature,
-                    signature_2: de_p_endo_2.signature,
+                    signature_1: de_p_endo_1.signature.clone(),
+                    signature_2: de_p_endo_2.signature.clone(),
                     hash_1: de_p_endo_1.hash,
                     hash_2: de_p_endo_2.hash,
                 }))
@@ -1427,8 +1440,8 @@ mod tests {
             index: 0,
             hash_1: *s_endorsement_1.id.get_hash(), // use only data from s_endorsement_1
             hash_2: *s_endorsement_1.id.get_hash(),
-            signature_1: s_endorsement_1.signature,
-            signature_2: s_endorsement_1.signature,
+            signature_1: s_endorsement_1.signature.clone(),
+            signature_2: s_endorsement_1.signature.clone(),
         });
 
         // hash_1 == hash_2 -> this is invalid

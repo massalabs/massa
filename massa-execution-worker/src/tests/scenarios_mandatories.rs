@@ -1750,7 +1750,7 @@ fn send_and_receive_async_message() {
             Address::from_str("AS12DSPbsNvvdP1ScCivmKpbQfcJJ3tCQFkNb8ewkRuNjsgoL2AeQ").unwrap()
         }
         77658377 => {
-            Address::from_str("AS1vipJvf2MeQUN5rosJJE3TfNMJvUgCpYnQzHG9pGahgmd4MVxN").unwrap()
+            Address::from_str("AS1TSK5LMSvqHvz2Sn7MmQRBUaUnBbzg244V1BmecUdoDS9gKAwy").unwrap()
         }
         _ => panic!("CHAINID not supported"),
     };
@@ -5220,7 +5220,7 @@ fn send_and_receive_async_message_with_reset() {
             Address::from_str("AS12DSPbsNvvdP1ScCivmKpbQfcJJ3tCQFkNb8ewkRuNjsgoL2AeQ").unwrap()
         }
         77658377 => {
-            Address::from_str("AS1zTmZ4y1ugi2qBLJjAtihanaaXw2M6fCmsEiFrLgAgmtMFyf28").unwrap()
+            Address::from_str("AS122XQ7R3V2XaHZf1QoFCofBumyr81dE6dLX7rRRT4WBT1d8y6pE").unwrap()
         }
         _ => panic!("CHAINID not supported"),
     };
@@ -5695,7 +5695,7 @@ fn execution_trace_nested() {
 
     let from_addr = match *CHAINID {
         77 => "AS1aEhosr1ebJJZ7cEMpSVKbY6xp1p4DdXabGb8fdkKKJ6WphGnR".to_string(),
-        77658377 => "AS1j9gTwCRaCtBsA2hyjZAYrjmK12GBQfVRQS8LLbnGkCWJsRAJV".to_string(),
+        77658377 => "AS1SnJ12PpHSiNUe9pMqgLVnYu6vZRPha9r97VkoU93mGSXPy36o".to_string(),
         _ => {
             panic!("Invalid chain id for this test");
         }

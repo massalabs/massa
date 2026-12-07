@@ -541,6 +541,33 @@ impl RetrievalThread {
         Ok(())
     }
 
+    /// Check that every public key and signature carried by the header (its own, those of its
+    /// endorsements and of its denunciations) is of a version accepted at the slot of the
+    /// header.
+    ///
+    /// Before a MIP that adds a key pair version is active, a node that does not know that MIP
+    /// cannot even deserialize such a header: rejecting it here keeps both nodes in agreement.
+    fn check_keypair_versions(&self, header: &SecuredHeader) -> Result<(), ProtocolError> {
+        let slot = header.content.slot;
+        let timestamp = get_block_slot_timestamp(
+            self.config.thread_count,
+            self.config.t0,
+            self.config.genesis_timestamp,
+            slot,
+        )?;
+        let keypair_version = header.max_keypair_version();
+        if !self
+            .mip_store
+            .is_keypair_version_accepted_at(keypair_version, timestamp)
+        {
+            return Err(ProtocolError::InvalidBlock(format!(
+                "key pair version {} is not accepted at slot {}",
+                keypair_version, slot
+            )));
+        }
+        Ok(())
+    }
+
     /// Performs validity checks on a block header,
     /// and if valid update the node's view of its surrounding peers.
     ///
@@ -569,6 +596,9 @@ impl RetrievalThread {
 
         // Check that our node supports the block version
         self.check_network_version_compatibility(header)?;
+
+        // Check that the header only carries key pair versions accepted at its slot
+        self.check_keypair_versions(header)?;
 
         let block_id = header.id;
 
@@ -638,6 +668,7 @@ impl RetrievalThread {
             &self.config,
             &self.sender_propagation_endorsements,
             self.pool_controller.as_mut(),
+            &self.mip_store,
         ) {
             return Err(ProtocolError::InvalidBlock(format!(
                 "invalid endorsements: {}",
@@ -953,6 +984,49 @@ impl RetrievalThread {
 
         // Here we know that we were looking for that block's operations and that the sender node sent us some of the missing ones.
 
+        // The key pair version of the operations of a block must be accepted at the slot of the
+        // block. The block's operation IDs commit to the public keys of its operations: if one of
+        // them is of a version that is not accepted at that slot, the block is invalid, and its
+        // operations must not be noted nor propagated.
+        let block_slot = wishlist_info
+            .header
+            .as_ref()
+            .expect("header presence in wishlist should have been checked above")
+            .content
+            .slot;
+        let block_slot_timestamp = match get_block_slot_timestamp(
+            self.config.thread_count,
+            self.config.t0,
+            self.config.genesis_timestamp,
+            block_slot,
+        ) {
+            Ok(timestamp) => timestamp,
+            Err(err) => {
+                warn!(
+                    "Could not get the timestamp of slot {} of block {}: {}",
+                    block_slot, block_id, err
+                );
+                self.mark_block_as_invalid(&block_id);
+                return;
+            }
+        };
+        if let Some(operation) = operations.values().find(|op| {
+            !self.mip_store.is_keypair_version_accepted_at(
+                op.content_creator_pub_key.get_version(),
+                block_slot_timestamp,
+            )
+        }) {
+            warn!(
+                "Block {} holds operation {} of key pair version {}, which is not accepted at slot {}.",
+                block_id,
+                operation.id,
+                operation.content_creator_pub_key.get_version(),
+                block_slot
+            );
+            self.mark_block_as_invalid(&block_id);
+            return;
+        }
+
         // Check the validity of the received operations.
         if let Err(err) = note_operations_from_peer(
             &self.storage,
@@ -962,6 +1036,8 @@ impl RetrievalThread {
             &from_peer_id,
             &mut self.sender_propagation_ops,
             &mut self.pool_controller,
+            &self.mip_store,
+            block_slot_timestamp,
         ) {
             if is_block_intrinsic_operation_failure(&err) {
                 // The failure is fully determined by operation contents that the block's operation IDs
@@ -1276,6 +1352,50 @@ impl RetrievalThread {
             return None;
         }
 
+        // Check that the operations we know about only carry key pair versions accepted at the
+        // slot of the block. If one does not, the block is invalid.
+        let block_slot = wishlist_info
+            .header
+            .as_ref()
+            .expect("header presence in wishlist should have been checked above")
+            .content
+            .slot;
+        let max_operation_keypair_version = {
+            let ops = wishlist_info.storage.read_operations();
+            claimed_ops
+                .iter()
+                .filter_map(|op_id| {
+                    ops.get(op_id)
+                        .map(|op| op.content_creator_pub_key.get_version())
+                })
+                .max()
+        };
+        if let Some(keypair_version) = max_operation_keypair_version {
+            let accepted = get_block_slot_timestamp(
+                self.config.thread_count,
+                self.config.t0,
+                self.config.genesis_timestamp,
+                block_slot,
+            )
+            .map(|timestamp| {
+                self.mip_store
+                    .is_keypair_version_accepted_at(keypair_version, timestamp)
+            })
+            .unwrap_or(false);
+            if !accepted {
+                warn!(
+                    "Block {} holds an operation of key pair version {}, which is not accepted at slot {}.",
+                    block_id, keypair_version, block_slot
+                );
+
+                // stop retrieving the block
+                self.mark_block_as_invalid(block_id);
+
+                // quit
+                return None;
+            }
+        }
+
         // if there are missing blocks, return them
         if claimed_ops.len() < op_id_set.len() {
             return Some((&op_id_set - &claimed_ops).into_iter().collect());
@@ -1314,8 +1434,8 @@ impl RetrievalThread {
 
         // wrap block
         let signed_block = SecureShare {
-            signature: block.header.signature,
-            content_creator_pub_key: block.header.content_creator_pub_key,
+            signature: block.header.signature.clone(),
+            content_creator_pub_key: block.header.content_creator_pub_key.clone(),
             content_creator_address: block.header.content_creator_address,
             id: *block_id,
             content: block,

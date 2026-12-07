@@ -548,7 +548,7 @@ pub(crate) fn connect_to_server(
     socket.set_nonblocking(false)?;
     Ok(BootstrapClientBinder::new(
         socket,
-        *pub_key,
+        pub_key.clone(),
         bootstrap_config.into(),
         rw_limit,
     ))
@@ -793,7 +793,7 @@ fn get_bootstrap_list_iter(
 
     // we remove the duplicated node ids (if a bootstrap server appears both with its IPv4 and IPv6 address)
     let mut unique_node_ids: HashSet<NodeId> = HashSet::new();
-    filtered_bootstrap_list.retain(|e| unique_node_ids.insert(e.1));
+    filtered_bootstrap_list.retain(|e| unique_node_ids.insert(e.1.clone()));
     Ok(filtered_bootstrap_list)
 }
 

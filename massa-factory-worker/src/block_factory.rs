@@ -126,6 +126,29 @@ impl BlockFactoryWorker {
                 return;
             }
         }
+
+        // A block signed with a key pair of a version that is not accepted at its slot is
+        // invalid for the whole network: do not produce it.
+        let keypair_version_accepted = get_block_slot_timestamp(
+            self.cfg.thread_count,
+            self.cfg.t0,
+            self.cfg.genesis_timestamp,
+            slot,
+        )
+        .map(|slot_ts| {
+            self.mip_store
+                .is_keypair_version_accepted_at(block_producer_keypair.get_version(), slot_ts)
+        })
+        .unwrap_or(false);
+        if !keypair_version_accepted {
+            warn!(
+                "not producing a block at slot {} for address {}: key pairs of version {} are not accepted at that slot",
+                slot,
+                block_producer_addr,
+                block_producer_keypair.get_version()
+            );
+            return;
+        }
         timings.push(("wallet retrieval END", MassaTime::now()));
 
         timings.push(("double-staking check START", MassaTime::now()));

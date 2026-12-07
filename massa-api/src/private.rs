@@ -168,10 +168,14 @@ impl MassaRpcServer for API<Private> {
     async fn node_ban_by_id(&self, ids: Vec<NodeId>) -> RpcResult<()> {
         let protocol_controller = self.0.protocol_controller.clone();
         //TODO: Change when unify node id and peer id
-        let peer_ids = ids
+        let peer_ids = match ids
             .into_iter()
-            .map(|id| PeerId::from_public_key(id.get_public_key()))
-            .collect();
+            .map(|id| PeerId::try_from_public_key(id.get_public_key()))
+            .collect::<Result<Vec<_>, _>>()
+        {
+            Ok(peer_ids) => peer_ids,
+            Err(e) => return Err(ApiError::ProtocolError(e.to_string()).into()),
+        };
         protocol_controller
             .ban_peers(peer_ids)
             .map_err(|e| ApiError::ProtocolError(e.to_string()).into())
@@ -180,10 +184,14 @@ impl MassaRpcServer for API<Private> {
     async fn node_unban_by_id(&self, ids: Vec<NodeId>) -> RpcResult<()> {
         let protocol_controller = self.0.protocol_controller.clone();
         //TODO: Change when unify node id and peer id
-        let peer_ids = ids
+        let peer_ids = match ids
             .into_iter()
-            .map(|id| PeerId::from_public_key(id.get_public_key()))
-            .collect();
+            .map(|id| PeerId::try_from_public_key(id.get_public_key()))
+            .collect::<Result<Vec<_>, _>>()
+        {
+            Ok(peer_ids) => peer_ids,
+            Err(e) => return Err(ApiError::ProtocolError(e.to_string()).into()),
+        };
         protocol_controller
             .unban_peers(peer_ids)
             .map_err(|e| ApiError::ProtocolError(e.to_string()).into())
