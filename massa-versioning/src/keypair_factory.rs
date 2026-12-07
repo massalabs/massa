@@ -1,9 +1,43 @@
+use std::ops::RangeInclusive;
+
 use massa_signature::KeyPair;
+use massa_time::MassaTime;
 
 use crate::{
     versioning::{MipComponent, MipStore},
     versioning_factory::{FactoryError, FactoryStrategy, VersioningFactory},
 };
+
+/// Key pair versions (of public keys and of signatures) accepted under a version of the
+/// `KeyPair` MIP component.
+///
+/// | `KeyPair` component | accepted key pair versions |
+/// |---------------------|----------------------------|
+/// | 0                   | 0 (Ed25519)                |
+/// | 1 (MIP-0003)        | 0 and 1 (ML-DSA-65)        |
+///
+/// This table alone decides which versions are accepted. A MIP that stops accepting a
+/// version (for instance version 0, at a deadline) bumps the `KeyPair` component and adds
+/// its row here.
+pub fn accepted_keypair_versions(keypair_component_version: u32) -> RangeInclusive<u64> {
+    match keypair_component_version {
+        0 => 0..=0,
+        _ => 0..=1,
+    }
+}
+
+impl MipStore {
+    /// Whether an object dated `ts` may carry public keys and signatures of version
+    /// `keypair_version`.
+    ///
+    /// For an object that belongs to a slot (a block header and all it contains, an
+    /// endorsement, an operation included in a block), `ts` must be the timestamp of that
+    /// slot: all nodes then agree on the answer, whenever they process the object.
+    pub fn is_keypair_version_accepted_at(&self, keypair_version: u64, ts: MassaTime) -> bool {
+        let component_version = self.get_latest_component_version_at(&MipComponent::KeyPair, ts);
+        accepted_keypair_versions(component_version).contains(&keypair_version)
+    }
+}
 
 #[derive(Clone)]
 pub struct KeyPairFactory {
@@ -30,9 +64,136 @@ impl VersioningFactory for KeyPairFactory {
     ) -> Result<Self::Output, Self::Error> {
         let version = self.get_component_version_with_strategy(strategy)?;
 
-        let output = KeyPair::generate(version.into())
+        // the newest key pair version accepted under this version of the component
+        let output = KeyPair::generate(*accepted_keypair_versions(version).end())
             .map_err(|_| FactoryError::UnimplementedVersion(version))?;
 
         Ok(output)
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    use std::collections::BTreeMap;
+
+    use num::rational::Ratio;
+
+    use crate::mips::MIP_0003_KEYPAIR_VERSION;
+    use crate::test_helpers::versioning_helpers::advance_state_until;
+    use crate::versioning::{Active, ComponentState, MipInfo, MipState, MipStatsConfig};
+
+    fn mip_stats_config() -> MipStatsConfig {
+        MipStatsConfig {
+            block_count_considered: 10,
+            warn_announced_version_ratio: Ratio::new_raw(30, 100),
+        }
+    }
+
+    /// A MIP that bumps the `KeyPair` component as MIP-0003 does: start at 1000, timeout at
+    /// 2000, activation delay of 100.
+    fn keypair_mip_info() -> MipInfo {
+        MipInfo {
+            name: "MIP-0003-PostQuantum-Signatures".to_string(),
+            version: 3,
+            components: BTreeMap::from([(MipComponent::KeyPair, MIP_0003_KEYPAIR_VERSION)]),
+            start: MassaTime::from_millis(1000),
+            timeout: MassaTime::from_millis(2000),
+            activation_delay: MassaTime::from_millis(100),
+        }
+    }
+
+    #[test]
+    fn test_accepted_keypair_versions() {
+        // before MIP-0003: Ed25519 only
+        assert_eq!(accepted_keypair_versions(0), 0..=0);
+        // from MIP-0003: Ed25519 and ML-DSA-65
+        assert_eq!(accepted_keypair_versions(MIP_0003_KEYPAIR_VERSION), 0..=1);
+        // every accepted version can be generated, no other version can
+        for version in accepted_keypair_versions(MIP_0003_KEYPAIR_VERSION) {
+            assert_eq!(KeyPair::generate(version).unwrap().get_version(), version);
+        }
+        assert!(KeyPair::generate(2).is_err());
+    }
+
+    #[test]
+    fn test_keypair_version_not_accepted_without_the_mip() {
+        // a store that does not know the MIP: a node that was not updated
+        let store = MipStore::try_from(([], mip_stats_config())).unwrap();
+        for ts in [0, 1000, 1_000_000] {
+            let ts = MassaTime::from_millis(ts);
+            assert!(store.is_keypair_version_accepted_at(0, ts));
+            assert!(!store.is_keypair_version_accepted_at(1, ts));
+        }
+    }
+
+    #[test]
+    fn test_keypair_version_not_accepted_before_the_mip_is_locked_in() {
+        // the MIP is known but only defined, then only started: version 1 is not accepted,
+        // whatever the time asked for
+        let mip_info = keypair_mip_info();
+        for state in [
+            MipState::new(MassaTime::from_millis(900)),
+            advance_state_until(ComponentState::started(Default::default()), &mip_info),
+        ] {
+            let store =
+                MipStore::try_from(([(mip_info.clone(), state)], mip_stats_config())).unwrap();
+            for ts in [0, 999, 1500, 2500, 1_000_000] {
+                let ts = MassaTime::from_millis(ts);
+                assert!(store.is_keypair_version_accepted_at(0, ts));
+                assert!(!store.is_keypair_version_accepted_at(1, ts));
+            }
+        }
+    }
+
+    #[test]
+    fn test_keypair_version_accepted_from_the_activation_of_the_mip() {
+        // The helper locks the MIP in at start + 2 = 1002. With an activation delay of 100,
+        // the MIP is active for the timestamps after 1102. A store that is still locked in
+        // (it has not yet processed a final slot past the activation) and a store that is
+        // already active must give the same answers.
+        let mip_info = keypair_mip_info();
+        let first_active_ts = MassaTime::from_millis(1103);
+        for state in [
+            advance_state_until(
+                ComponentState::locked_in(MassaTime::from_millis(0)),
+                &mip_info,
+            ),
+            advance_state_until(
+                ComponentState::Active(Active {
+                    at: first_active_ts,
+                }),
+                &mip_info,
+            ),
+        ] {
+            let store =
+                MipStore::try_from(([(mip_info.clone(), state)], mip_stats_config())).unwrap();
+
+            // version 0 is accepted at any time
+            for ts in [0, 1102, 1103, 1_000_000] {
+                assert!(store.is_keypair_version_accepted_at(0, MassaTime::from_millis(ts)));
+            }
+            // version 1 is accepted for the slots after the activation, and never for
+            // earlier slots, even when they are processed after the activation
+            for ts in [0, 1000, 1002, 1102] {
+                assert!(!store.is_keypair_version_accepted_at(1, MassaTime::from_millis(ts)));
+            }
+            assert!(store.is_keypair_version_accepted_at(1, first_active_ts));
+            assert!(store.is_keypair_version_accepted_at(1, MassaTime::from_millis(1_000_000)));
+            // an unknown version is never accepted
+            assert!(!store.is_keypair_version_accepted_at(2, MassaTime::from_millis(1_000_000)));
+
+            // the factory creates the newest version accepted at a given time
+            let factory = KeyPairFactory { mip_store: store };
+            let before = factory
+                .create(&(), FactoryStrategy::At(MassaTime::from_millis(1102)))
+                .unwrap();
+            assert_eq!(before.get_version(), 0);
+            let after = factory
+                .create(&(), FactoryStrategy::At(first_active_ts))
+                .unwrap();
+            assert_eq!(after.get_version(), 1);
+        }
     }
 }

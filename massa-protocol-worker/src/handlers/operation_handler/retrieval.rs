@@ -17,6 +17,7 @@ use massa_protocol_exports::{ProtocolConfig, ProtocolError};
 use massa_serialization::{DeserializeError, Deserializer};
 use massa_storage::Storage;
 use massa_time::{MassaTime, TimeError};
+use massa_versioning::versioning::MipStore;
 use schnellru::{ByLength, LruMap};
 
 use crate::{
@@ -105,6 +106,7 @@ pub struct RetrievalThread {
     receiver_ext: MassaReceiver<OperationHandlerRetrievalCommand>,
     operation_message_serializer: MessagesSerializer,
     peer_cmd_sender: MassaSender<PeerManagementCmd>,
+    mip_store: MipStore,
     _massa_metrics: MassaMetrics,
 }
 
@@ -164,7 +166,9 @@ impl RetrievalThread {
                                         ops,
                                         &peer_id,
                                         &mut self.internal_sender,
-                                        &mut self.pool_controller
+                                        &mut self.pool_controller,
+                                        &self.mip_store,
+                                        MassaTime::now(),
                                     ) {
                                         warn!("peer {} sent us critically incorrect operation, which may be an attack attempt by the remote peer or a loss of sync between us and the remote peer. Err = {}", peer_id, err);
 
@@ -489,6 +493,7 @@ pub(crate) fn is_block_intrinsic_operation_failure(err: &ProtocolError) -> bool 
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn note_operations_from_peer(
     base_storage: &Storage,
     operations_cache: &mut SharedOperationCache,
@@ -497,12 +502,32 @@ pub(crate) fn note_operations_from_peer(
     source_peer_id: &PeerId,
     ops_propagation_sender: &mut MassaSender<OperationHandlerPropagationCommand>,
     pool_controller: &mut Box<dyn PoolController>,
+    mip_store: &MipStore,
+    keypair_acceptance_time: MassaTime,
 ) -> Result<(), ProtocolError> {
     massa_trace!("protocol.protocol_worker.note_operations_from_peer", { "peer": source_peer_id, "operations": operations });
     let now = MassaTime::now();
 
     let mut new_operations = PreHashMap::with_capacity(operations.len());
     for operation in operations {
+        // Ignore the operation if the version of its public key is not accepted at
+        // `keypair_acceptance_time`: the current time for an operation received on its own, the
+        // time of the slot for the operations of a block. The peer is not banned: around the
+        // activation of a MIP, clocks of honest nodes can disagree on the current time.
+        if !mip_store.is_keypair_version_accepted_at(
+            operation.content_creator_pub_key.get_version(),
+            keypair_acceptance_time,
+        ) {
+            continue;
+        }
+
+        // A signature of another version than the public key can never be verified against
+        // it: what the peer sent is refused as a wrong signature. The id of an operation does
+        // not commit to its signature, so this says nothing on the operation of that id.
+        if operation.signature.get_version() != operation.content_creator_pub_key.get_version() {
+            return Err(ProtocolError::WrongSignature);
+        }
+
         // ignore if op is too old
         let expire_period_timestamp = get_block_slot_timestamp(
             config.thread_count,
@@ -563,7 +588,13 @@ pub(crate) fn note_operations_from_peer(
     verify_sigs_batch(
         &new_operations
             .iter()
-            .map(|(op_id, op)| (*op_id.get_hash(), op.signature, op.content_creator_pub_key))
+            .map(|(op_id, op)| {
+                (
+                    *op_id.get_hash(),
+                    op.signature.clone(),
+                    op.content_creator_pub_key.clone(),
+                )
+            })
             .collect::<Vec<_>>(),
     )?;
 
@@ -633,6 +664,7 @@ pub fn start_retrieval_thread(
     receiver_ext: MassaReceiver<OperationHandlerRetrievalCommand>,
     internal_sender: MassaSender<OperationHandlerPropagationCommand>,
     peer_cmd_sender: MassaSender<PeerManagementCmd>,
+    mip_store: MipStore,
     massa_metrics: MassaMetrics,
 ) -> JoinHandle<()> {
     std::thread::Builder::new()
@@ -657,6 +689,7 @@ pub fn start_retrieval_thread(
                     .with_operation_message_serializer(OperationMessageSerializer::new()),
                 op_batch_buffer: VecDeque::new(),
                 peer_cmd_sender,
+                mip_store,
                 _massa_metrics: massa_metrics,
             };
             retrieval_thread.run();
@@ -669,9 +702,12 @@ mod tests {
     use super::*;
     use crate::wrap_network::MockActiveConnectionsTraitWrapper;
     use massa_channel::MassaChannel;
+    use massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED;
     use massa_models::operation::OperationId;
     use massa_pool_exports::{MockPoolControllerWrapper, PoolController};
     use massa_signature::KeyPair;
+    use massa_versioning::{mips::get_mip_list, versioning::MipStatsConfig};
+    use num::rational::Ratio;
     use parking_lot::RwLock;
     use std::collections::HashSet;
     use std::sync::Arc;
@@ -688,6 +724,22 @@ mod tests {
 
     fn new_peer_id() -> PeerId {
         PeerId::from_public_key(KeyPair::generate(0).unwrap().get_public_key())
+    }
+
+    /// MIP store of the tests. With `mip_0003`, every MIP is active (`get_mip_list` under
+    /// `test-exports`), so key pairs of versions 0 and 1 are accepted. Without it, MIP-0003 is
+    /// unknown to the store, as before its activation: only version 0 key pairs are accepted.
+    fn test_mip_store(mip_0003: bool) -> MipStore {
+        let mip_stats_config = MipStatsConfig {
+            block_count_considered: MIP_STORE_STATS_BLOCK_CONSIDERED,
+            warn_announced_version_ratio: Ratio::new_raw(30, 100),
+        };
+        if mip_0003 {
+            MipStore::try_from((get_mip_list(), mip_stats_config)).unwrap()
+        } else {
+            let [mip_0001, mip_0002, _] = get_mip_list();
+            MipStore::try_from(([mip_0001, mip_0002], mip_stats_config)).unwrap()
+        }
     }
 
     fn new_prefix(seed: u8) -> OperationPrefixId {
@@ -748,6 +800,7 @@ mod tests {
             operation_message_serializer: MessagesSerializer::new()
                 .with_operation_message_serializer(OperationMessageSerializer::new()),
             peer_cmd_sender,
+            mip_store: test_mip_store(true),
             _massa_metrics: MassaMetrics::new(
                 false,
                 "0.0.0.0:9898".parse().unwrap(),
@@ -894,6 +947,8 @@ mod tests {
             &peer_id,
             &mut sender,
             &mut pool_controller,
+            &test_mip_store(true),
+            MassaTime::now(),
         )
         .unwrap();
     }
@@ -915,7 +970,161 @@ mod tests {
             &peer_id,
             &mut sender,
             &mut pool_controller,
+            &test_mip_store(true),
+            MassaTime::now(),
         )
         .unwrap();
+    }
+
+    #[test]
+    fn note_operations_from_peer_ignores_key_pair_versions_not_accepted_yet() {
+        // an operation signed with a version 1 key pair, while MIP-0003 is not active
+        let keypair = KeyPair::generate(1).unwrap();
+        let peer_id = new_peer_id();
+        let operation = create_operation_with_expire_period(&keypair, 10);
+        assert_eq!(operation.keypair_version(), 1);
+
+        // the operation is ignored: it never reaches the pool, and the peer is not reported
+        let (storage, mut cache, config, mut sender, mut pool_controller) =
+            note_operations_setup(0);
+
+        note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            vec![operation.clone()],
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(false),
+            MassaTime::now(),
+        )
+        .unwrap();
+        assert!(cache
+            .read()
+            .checked_operations
+            .peek(&operation.id)
+            .is_none());
+    }
+
+    #[test]
+    fn note_operations_from_peer_refuses_a_signature_of_another_version_than_the_public_key() {
+        // An operation with a public key of one version and a signature of the other: such a
+        // signature can never be verified. Whether or not MIP-0003 is active, it is refused
+        // as a wrong signature.
+        let peer_id = new_peer_id();
+        for (public_key_version, signature_version) in [(0, 1), (1, 0)] {
+            let mut operation = create_operation_with_expire_period(
+                &KeyPair::generate(public_key_version).unwrap(),
+                10,
+            );
+            operation.signature = KeyPair::generate(signature_version)
+                .unwrap()
+                .sign(operation.id.get_hash())
+                .unwrap();
+            assert_eq!(
+                operation.content_creator_pub_key.get_version(),
+                public_key_version
+            );
+            assert_eq!(operation.signature.get_version(), signature_version);
+
+            for mip_0003 in [false, true] {
+                // a version 1 public key is ignored first when MIP-0003 is not active
+                if public_key_version == 1 && !mip_0003 {
+                    continue;
+                }
+                let (storage, mut cache, mut config, mut sender, mut pool_controller) =
+                    note_operations_setup(0);
+                config.max_serialized_operations_size_per_block = 300_000;
+
+                let result = note_operations_from_peer(
+                    &storage,
+                    &mut cache,
+                    &config,
+                    vec![operation.clone()],
+                    &peer_id,
+                    &mut sender,
+                    &mut pool_controller,
+                    &test_mip_store(mip_0003),
+                    MassaTime::now(),
+                );
+                assert!(
+                    matches!(result, Err(ProtocolError::WrongSignature)),
+                    "public key version {}, signature version {}, MIP-0003 active: {}",
+                    public_key_version,
+                    signature_version,
+                    mip_0003
+                );
+                assert!(cache
+                    .read()
+                    .checked_operations
+                    .peek(&operation.id)
+                    .is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn note_operations_from_peer_accepts_both_key_pair_versions_once_active() {
+        // operations signed with a version 0 and a version 1 key pair, MIP-0003 being active
+        let peer_id = new_peer_id();
+        let operations = vec![
+            create_operation_with_expire_period(&KeyPair::generate(0).unwrap(), 10),
+            create_operation_with_expire_period(&KeyPair::generate(1).unwrap(), 10),
+        ];
+
+        let (storage, mut cache, mut config, mut sender, mut pool_controller) =
+            note_operations_setup(1);
+        // an operation signed with a version 1 key pair is about 5.3 kB: more than the whole
+        // operations budget of a block in the default test configuration
+        config.max_serialized_operations_size_per_block = 300_000;
+
+        note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            operations.clone(),
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(true),
+            MassaTime::now(),
+        )
+        .unwrap();
+        for operation in operations {
+            assert!(cache
+                .read()
+                .checked_operations
+                .peek(&operation.id)
+                .is_some());
+        }
+    }
+
+    #[test]
+    fn note_operations_from_peer_always_accepts_version_0_key_pairs() {
+        // version 0 key pairs are accepted whether or not MIP-0003 is active
+        let peer_id = new_peer_id();
+        let operation = create_operation_with_expire_period(&KeyPair::generate(0).unwrap(), 10);
+
+        let (storage, mut cache, config, mut sender, mut pool_controller) =
+            note_operations_setup(1);
+
+        note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            vec![operation.clone()],
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(false),
+            MassaTime::now(),
+        )
+        .unwrap();
+        assert!(cache
+            .read()
+            .checked_operations
+            .peek(&operation.id)
+            .is_some());
     }
 }

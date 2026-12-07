@@ -253,6 +253,17 @@ where
         )
     }
 
+    /// Key pair version of this object: the highest version among its signature and the
+    /// public key of its creator.
+    ///
+    /// The MIP store says which key pair versions are accepted at a given time: see
+    /// `massa_versioning::keypair_factory`.
+    pub fn keypair_version(&self) -> u64 {
+        self.signature
+            .get_version()
+            .max(self.content_creator_pub_key.get_version())
+    }
+
     /// get full serialized size
     pub fn serialized_size(&self) -> usize {
         self.serialized_data

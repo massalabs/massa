@@ -861,6 +861,11 @@ impl Interface for InterfaceImpl {
     fn address_from_public_key(&self, public_key: &str) -> Result<String> {
         let public_key =
             massa_signature::PublicKey::from_str(public_key).map_err(|e| e.to_string())?;
+        // a public key of a version that is not accepted at this slot is refused, as one of
+        // an unknown version is
+        if !context_guard!(self).is_keypair_version_accepted(public_key.get_version()) {
+            bail!("Unknown PublicKey version: {}", public_key.get_version());
+        }
         let addr = massa_models::address::Address::from_public_key(&public_key);
         Ok(addr.to_string())
     }
@@ -887,6 +892,16 @@ impl Interface for InterfaceImpl {
             Ok(pubk) => pubk,
             Err(_) => return Ok(false),
         };
+        // a signature or a public key of a version that is not accepted at this slot does not
+        // verify, as one of an unknown version does not
+        {
+            let context = context_guard!(self);
+            if !context.is_keypair_version_accepted(signature.get_version())
+                || !context.is_keypair_version_accepted(public_key.get_version())
+            {
+                return Ok(false);
+            }
+        }
         let h = massa_hash::Hash::compute_from(data);
         Ok(public_key.verify_signature(&h, &signature).is_ok())
     }
@@ -1603,6 +1618,84 @@ mod tests {
             "oversized message should be rejected"
         );
         send(ceiling).expect("a message exactly at the ceiling is still schedulable");
+    }
+
+    // A smart contract can use public keys and signatures of a version only once the MIP that
+    // introduces that version is active. Before, the host functions must answer as a node that
+    // does not know the version: such a node cannot parse them.
+    #[test]
+    fn test_signature_host_functions_follow_the_accepted_key_pair_versions() {
+        use massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED;
+        use massa_versioning::mips::get_mip_list;
+        use massa_versioning::versioning::{MipStatsConfig, MipStore};
+        use num::rational::Ratio;
+
+        let sender_addr = Address::from_public_key(&KeyPair::generate(0).unwrap().get_public_key());
+        let interface = InterfaceImpl::new_default(sender_addr, None, None);
+
+        let data = b"some signed data";
+        let hash = massa_hash::Hash::compute_from(data);
+        // (public key, signature of the data, address), as the strings a contract handles
+        let signed = |keypair_version: u64| {
+            let keypair = KeyPair::generate(keypair_version).unwrap();
+            let public_key = keypair.get_public_key();
+            (
+                public_key.to_string(),
+                keypair.sign(&hash).unwrap().to_string(),
+                Address::from_public_key(&public_key).to_string(),
+            )
+        };
+        let (public_key_0, signature_0, address_0) = signed(0);
+        let (public_key_1, signature_1, address_1) = signed(1);
+
+        // MIP-0003 is active in the MIP list of the tests: both versions are usable
+        assert!(interface
+            .signature_verify(data, &signature_0, &public_key_0)
+            .unwrap());
+        assert!(interface
+            .signature_verify(data, &signature_1, &public_key_1)
+            .unwrap());
+        assert_eq!(
+            interface.address_from_public_key(&public_key_0).unwrap(),
+            address_0
+        );
+        assert_eq!(
+            interface.address_from_public_key(&public_key_1).unwrap(),
+            address_1
+        );
+        // a signature never verifies under a public key of another version, or other data
+        assert!(!interface
+            .signature_verify(data, &signature_1, &public_key_0)
+            .unwrap());
+        assert!(!interface
+            .signature_verify(data, &signature_0, &public_key_1)
+            .unwrap());
+        assert!(!interface
+            .signature_verify(b"other data", &signature_1, &public_key_1)
+            .unwrap());
+
+        // a MIP store that does not have MIP-0003, as before its activation
+        let [mip_0001, mip_0002, _] = get_mip_list();
+        let mip_stats_config = MipStatsConfig {
+            block_count_considered: MIP_STORE_STATS_BLOCK_CONSIDERED,
+            warn_announced_version_ratio: Ratio::new_raw(30, 100),
+        };
+        interface.context.lock().address_factory.mip_store =
+            MipStore::try_from(([mip_0001, mip_0002], mip_stats_config)).unwrap();
+
+        // version 0 is unaffected
+        assert!(interface
+            .signature_verify(data, &signature_0, &public_key_0)
+            .unwrap());
+        assert_eq!(
+            interface.address_from_public_key(&public_key_0).unwrap(),
+            address_0
+        );
+        // version 1 is refused: the signature does not verify, the public key is an error
+        assert!(!interface
+            .signature_verify(data, &signature_1, &public_key_1)
+            .unwrap());
+        assert!(interface.address_from_public_key(&public_key_1).is_err());
     }
 
     // The runtime can gate changes on the reported version: it must follow the execution

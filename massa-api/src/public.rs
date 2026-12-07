@@ -512,7 +512,7 @@ impl MassaRpcServer for API<Public> {
         let version = self.0.version;
         let api_settings = self.0.api_settings.clone();
         let protocol_config = self.0.protocol_config.clone();
-        let node_id = self.0.node_id;
+        let node_id = self.0.node_id.clone();
         let config = CompactConfig::default();
         let now = MassaTime::now();
 
@@ -1484,6 +1484,19 @@ impl MassaRpcServer for API<Public> {
                         return Err(ApiError::BadRequest(format!(
                             "fee is too low provided: {} , minimal_fees required: {}",
                             operation.content.fee, self.0.api_settings.minimal_fees
+                        ))
+                        .into());
+                    }
+
+                    if !self
+                        .0
+                        .keypair_factory
+                        .mip_store
+                        .is_keypair_version_accepted_at(operation.keypair_version(), now)
+                    {
+                        return Err(ApiError::BadRequest(format!(
+                            "key pair version {} is not accepted at this time",
+                            operation.keypair_version()
                         ))
                         .into());
                     }

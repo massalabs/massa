@@ -1060,7 +1060,7 @@ async fn launch(
             storage: shared_storage.clone(),
             grpc_config: grpc_public_config.clone(),
             protocol_config: protocol_config.clone(),
-            node_id,
+            node_id: node_id.clone(),
             version: *VERSION,
             keypair_factory: KeyPairFactory {
                 mip_store: mip_store.clone(),
@@ -1103,7 +1103,7 @@ async fn launch(
             protocol_controller: protocol_controller.clone(),
             grpc_config: grpc_private_config.clone(),
             protocol_config: protocol_config.clone(),
-            node_id,
+            node_id: node_id.clone(),
             mip_store: mip_store.clone(),
             version: *VERSION,
             stop_cv: sig_int_toggled.clone(),

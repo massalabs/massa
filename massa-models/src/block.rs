@@ -97,8 +97,8 @@ impl SecureShareContent for Block {
         let mut content_serialized = Vec::new();
         content_serializer.serialize(&self, &mut content_serialized)?;
         Ok(SecureShare {
-            signature: self.header.signature,
-            content_creator_pub_key: self.header.content_creator_pub_key,
+            signature: self.header.signature.clone(),
+            content_creator_pub_key: self.header.content_creator_pub_key.clone(),
             content_creator_address: self.header.content_creator_address,
             id: U::new(*self.header.id.get_hash()),
             content: self,
@@ -133,8 +133,8 @@ impl SecureShareContent for Block {
         Ok((
             rest,
             SecureShare {
-                signature: content.header.signature,
-                content_creator_pub_key: content.header.content_creator_pub_key,
+                signature: content.header.signature.clone(),
+                content_creator_pub_key: content.header.content_creator_pub_key.clone(),
                 content_creator_address: content.header.content_creator_address,
                 id: U::new(*content.header.id.get_hash()),
                 content,

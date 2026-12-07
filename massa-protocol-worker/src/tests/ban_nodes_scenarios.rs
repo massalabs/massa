@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use massa_models::config::CHAINID;
-use massa_models::{block_id::BlockId, prehash::PreHashSet, slot::Slot};
+use massa_models::{block_id::BlockId, prehash::PreHashSet, secure_share::Id, slot::Slot};
 use massa_protocol_exports::PeerId;
 use massa_protocol_exports::{test_exports::tools, ProtocolConfig};
 use massa_signature::KeyPair;
@@ -872,6 +872,269 @@ fn test_protocol_marks_block_invalid_on_intrinsically_invalid_full_operations() 
     );
 
     waitpoint.wait();
+}
+
+#[test]
+fn test_protocol_marks_block_invalid_on_operation_key_pair_version_not_accepted_at_its_slot() {
+    // the protocol under test does not know MIP-0003, as a node before its activation: only
+    // version 0 key pairs are accepted
+    super::universe::MIP_0003_UNKNOWN.with(|unknown| unknown.set(true));
+
+    let thread_count = 2;
+    let block_creator = KeyPair::generate(0).unwrap();
+    // an operation signed with a version 1 key pair, in a block made with a version 0 key pair
+    let op = tools::create_operation_with_expire_period(&KeyPair::generate(1).unwrap(), 5);
+    assert_eq!(op.content_creator_pub_key.get_version(), 1);
+    let protocol_config = ProtocolConfig {
+        thread_count,
+        // the operation fits in a block: only its key pair version makes the block invalid
+        max_serialized_operations_size_per_block: 300_000,
+        ..Default::default()
+    };
+
+    let mut foreign_controllers = ProtocolForeignControllers::new_with_mocks();
+
+    let op_thread = op
+        .content_creator_address
+        .get_thread(protocol_config.thread_count);
+    let block = ProtocolTestUniverse::create_block(
+        &block_creator,
+        Slot::new(1, op_thread),
+        vec![op.clone()],
+        vec![],
+        vec![],
+    );
+    let node_a_keypair = KeyPair::generate(0).unwrap();
+    let node_a_peer_id = PeerId::from_public_key(node_a_keypair.get_public_key());
+
+    let waitpoint = WaitPoint::new();
+    let waitpoint_trigger_handle = waitpoint.get_trigger_handle();
+
+    peer_db_boilerplate(&mut foreign_controllers.peer_db.write());
+    foreign_controllers
+        .peer_db
+        .write()
+        .expect_ban_peer()
+        .returning(move |_| {});
+    foreign_controllers
+        .peer_db
+        .write()
+        .expect_get_peers()
+        .return_const(HashMap::default());
+    foreign_controllers
+        .peer_db
+        .write()
+        .expect_get_peers_mut()
+        .times(0..1)
+        .returning(HashMap::default);
+    // the block must be reported as invalid to consensus: this is what stops the retrieval loop
+    let block_clone = block.clone();
+    foreign_controllers
+        .consensus_controller
+        .expect_mark_invalid_block()
+        .times(1)
+        .return_once(move |block_id, header| {
+            assert_eq!(block_id, block_clone.id);
+            assert_eq!(header.id, block_clone.content.header.id);
+            waitpoint_trigger_handle.trigger();
+        });
+    let mut shared_active_connections = MockActiveConnectionsTraitWrapper::new();
+    shared_active_connections.set_expectations(
+        |active_connections: &mut MockActiveConnectionsTrait| {
+            active_connections
+                .expect_get_peer_ids_connected()
+                .returning(move || {
+                    let mut peers = HashSet::new();
+                    peers.insert(node_a_peer_id);
+                    peers
+                });
+            active_connections
+                .expect_send_to_peer()
+                .returning(move |_, _, _, _| Ok(()));
+            active_connections
+                .expect_shutdown_connection()
+                .returning(move |_| {});
+        },
+    );
+    foreign_controllers
+        .network_controller
+        .expect_get_active_connections()
+        .returning(move || Box::new(shared_active_connections.clone()));
+
+    let universe = ProtocolTestUniverse::new(foreign_controllers, protocol_config);
+
+    // start retrieving the block, which makes us ask node A for its operation ids
+    universe
+        .module_controller
+        .send_wishlist_delta(
+            vec![(block.id, Some(block.content.header.clone()))]
+                .into_iter()
+                .collect(),
+            PreHashSet::<BlockId>::default(),
+        )
+        .unwrap();
+
+    // TODO: Find a way to wait for the previous messages to be processed
+    std::thread::sleep(Duration::from_millis(1000));
+
+    // we do not know that operation locally, so the op id list alone cannot tell us the key pair
+    // version of the operation: we go on and ask node A for the operation itself
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::OperationIds(vec![op.id]),
+        })),
+    );
+
+    // TODO: Find a way to wait for the previous messages to be processed
+    std::thread::sleep(Duration::from_millis(1000));
+
+    // node A delivers the operation: its public key is of a version that is not accepted at the
+    // slot of the block. The block's operation ids commit to that public key, so the block is
+    // permanently invalid
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::Operations(vec![op.clone()]),
+        })),
+    );
+
+    waitpoint.wait();
+}
+
+#[test]
+fn test_protocol_bans_node_sending_block_operation_with_signature_of_another_version_than_its_public_key(
+) {
+    // the protocol under test does not know MIP-0003, as a node before its activation: only
+    // version 0 key pairs are accepted
+    super::universe::MIP_0003_UNKNOWN.with(|unknown| unknown.set(true));
+
+    let thread_count = 2;
+    let block_creator = KeyPair::generate(0).unwrap();
+    // An operation with a version 0 public key, which is accepted, and a version 1 signature,
+    // which is not and cannot be verified against that key. The id of the operation does not
+    // commit to the signature: the block is not invalid, but what the peer sent is refused as
+    // a wrong signature, and the operation is not stored.
+    let mut op = tools::create_operation_with_expire_period(&KeyPair::generate(0).unwrap(), 5);
+    op.signature = KeyPair::generate(1)
+        .unwrap()
+        .sign(op.id.get_hash())
+        .unwrap();
+    assert_eq!(op.content_creator_pub_key.get_version(), 0);
+    assert_eq!(op.signature.get_version(), 1);
+    let protocol_config = ProtocolConfig {
+        thread_count,
+        // the operation fits in a block
+        max_serialized_operations_size_per_block: 300_000,
+        ..Default::default()
+    };
+
+    let mut foreign_controllers = ProtocolForeignControllers::new_with_mocks();
+
+    let op_thread = op
+        .content_creator_address
+        .get_thread(protocol_config.thread_count);
+    let block = ProtocolTestUniverse::create_block(
+        &block_creator,
+        Slot::new(1, op_thread),
+        vec![op.clone()],
+        vec![],
+        vec![],
+    );
+    let node_a_keypair = KeyPair::generate(0).unwrap();
+    let node_a_peer_id = PeerId::from_public_key(node_a_keypair.get_public_key());
+
+    let waitpoint = WaitPoint::new();
+    let waitpoint_trigger_handle = waitpoint.get_trigger_handle();
+
+    peer_db_boilerplate(&mut foreign_controllers.peer_db.write());
+    foreign_controllers
+        .peer_db
+        .write()
+        .expect_ban_peer()
+        .returning(move |peer_id| {
+            assert_eq!(peer_id, &node_a_peer_id);
+            waitpoint_trigger_handle.trigger();
+        });
+    foreign_controllers
+        .peer_db
+        .write()
+        .expect_get_peers()
+        .return_const(HashMap::default());
+    foreign_controllers
+        .peer_db
+        .write()
+        .expect_get_peers_mut()
+        .times(0..1)
+        .returning(HashMap::default);
+    // consensus must hear nothing of the block: neither as a block to register, nor as an
+    // invalid block (the mock has no expectation and fails on any call)
+    let mut shared_active_connections = MockActiveConnectionsTraitWrapper::new();
+    shared_active_connections.set_expectations(
+        |active_connections: &mut MockActiveConnectionsTrait| {
+            active_connections
+                .expect_get_peer_ids_connected()
+                .returning(move || {
+                    let mut peers = HashSet::new();
+                    peers.insert(node_a_peer_id);
+                    peers
+                });
+            active_connections
+                .expect_send_to_peer()
+                .returning(move |_, _, _, _| Ok(()));
+            active_connections
+                .expect_shutdown_connection()
+                .returning(move |_| {});
+        },
+    );
+    foreign_controllers
+        .network_controller
+        .expect_get_active_connections()
+        .returning(move || Box::new(shared_active_connections.clone()));
+
+    let universe = ProtocolTestUniverse::new(foreign_controllers, protocol_config);
+
+    // start retrieving the block, which makes us ask node A for its operation ids
+    universe
+        .module_controller
+        .send_wishlist_delta(
+            vec![(block.id, Some(block.content.header.clone()))]
+                .into_iter()
+                .collect(),
+            PreHashSet::<BlockId>::default(),
+        )
+        .unwrap();
+
+    // TODO: Find a way to wait for the previous messages to be processed
+    std::thread::sleep(Duration::from_millis(1000));
+
+    // we do not know that operation locally, so the op id list alone cannot tell us the key pair
+    // version of the operation: we go on and ask node A for the operation itself
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::OperationIds(vec![op.id]),
+        })),
+    );
+
+    // TODO: Find a way to wait for the previous messages to be processed
+    std::thread::sleep(Duration::from_millis(1000));
+
+    // node A delivers the operation with the signature that cannot be verified: node A is
+    // banned, and the operation is not stored
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::Operations(vec![op.clone()]),
+        })),
+    );
+
+    waitpoint.wait();
+    assert!(universe.storage.read_operations().get(&op.id).is_none());
 }
 
 #[test]

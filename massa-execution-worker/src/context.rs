@@ -571,6 +571,25 @@ impl ExecutionContext {
             .is_some_and(|v| v.owned_addresses.contains(addr))
     }
 
+    /// Whether public keys and signatures of version `keypair_version` are accepted at the
+    /// slot being executed (see `massa_versioning::keypair_factory`).
+    ///
+    /// Host functions that take a public key or a signature must refuse the versions that
+    /// are not accepted, exactly as a node that cannot parse them does: before the MIP that
+    /// adds a version is active, both nodes must execute the same thing.
+    pub fn is_keypair_version_accepted(&self, keypair_version: u64) -> bool {
+        let slot_timestamp = get_block_slot_timestamp(
+            self.config.thread_count,
+            self.config.t0,
+            self.config.genesis_timestamp,
+            self.slot,
+        )
+        .unwrap_or(self.config.genesis_timestamp);
+        self.address_factory
+            .mip_store
+            .is_keypair_version_accepted_at(keypair_version, slot_timestamp)
+    }
+
     /// Creates a new smart contract address with initial bytecode, and returns this address
     pub fn create_new_sc_address(&mut self, bytecode: Bytecode) -> Result<Address, ExecutionError> {
         // deterministically generate a new unique smart contract address

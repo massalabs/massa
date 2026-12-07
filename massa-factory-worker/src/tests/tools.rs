@@ -161,6 +161,12 @@ impl EndorsementTestFactory {
             )
             .unwrap();
         let (tx, rx) = MassaChannel::new(String::from("test_block_factory"), None);
+        let mip_stats_config = MipStatsConfig {
+            block_count_considered: MIP_STORE_STATS_BLOCK_CONSIDERED,
+            warn_announced_version_ratio: Ratio::new_raw(30, 100),
+        };
+        let mip_store = MipStore::try_from((get_mip_list(), mip_stats_config))
+            .expect("Cannot create MIP store");
         let join_handle = EndorsementFactoryWorker::spawn(
             factory_config.clone(),
             Arc::new(RwLock::new(wallet)),
@@ -172,6 +178,7 @@ impl EndorsementTestFactory {
                 storage: storage.clone_without_refs(),
             },
             rx,
+            mip_store,
         );
 
         EndorsementTestFactory {

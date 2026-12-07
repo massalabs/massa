@@ -122,6 +122,26 @@ impl SecuredHeader {
     pub fn get_fitness(&self) -> u64 {
         (self.content.endorsements.len() as u64) + 1
     }
+
+    /// Highest key pair version carried by the header: among its own signature and public
+    /// key, those of its endorsements and those of its denunciations.
+    ///
+    /// A header is valid only if this version is accepted at its slot.
+    pub fn max_keypair_version(&self) -> u64 {
+        let endorsements = self
+            .content
+            .endorsements
+            .iter()
+            .map(|e| e.keypair_version());
+        let denunciations = self
+            .content
+            .denunciations
+            .iter()
+            .map(|d| d.keypair_version());
+        endorsements
+            .chain(denunciations)
+            .fold(self.keypair_version(), u64::max)
+    }
     // TODO: gh-issue #3398
     #[allow(dead_code)]
     #[cfg(any(test, feature = "test-exports"))]
@@ -706,6 +726,127 @@ mod test {
     }
 
     #[test]
+    fn test_secured_header_with_version_1_key_pairs() {
+        use crate::address::Address;
+        use crate::secure_share::{SecureShareDeserializer, SecureShareSerializer};
+
+        let keypair_v0 = KeyPair::generate(0).unwrap();
+        let keypair_v1 = KeyPair::generate(1).unwrap();
+
+        let slot = Slot::new(7, 1);
+        let parents: Vec<BlockId> = (0..THREAD_COUNT)
+            .map(|i| BlockId::generate_from_hash(Hash::compute_from(&[i])))
+            .collect();
+        let endorsement = |keypair: &KeyPair, index: u32| -> SecureShareEndorsement {
+            Endorsement::new_verifiable(
+                Endorsement {
+                    slot,
+                    index,
+                    endorsed_block: parents[1],
+                },
+                EndorsementSerializer::new(),
+                keypair,
+                *CHAINID,
+            )
+            .unwrap()
+        };
+        let header = |keypair: &KeyPair,
+                      endorsements: Vec<SecureShareEndorsement>,
+                      denunciations: Vec<Denunciation>|
+         -> SecuredHeader {
+            BlockHeader::new_verifiable(
+                BlockHeader {
+                    current_version: 0,
+                    announced_version: None,
+                    slot,
+                    parents: parents.clone(),
+                    operation_merkle_root: Hash::compute_from("mno".as_bytes()),
+                    endorsements,
+                    denunciations,
+                },
+                BlockHeaderSerializer::new(),
+                keypair,
+                *CHAINID,
+            )
+            .unwrap()
+        };
+
+        // denunciations of a version 1 key pair
+        let (_, _, s_header_1, s_header_2, _) =
+            gen_block_headers_for_denunciation(None, Some(keypair_v1.clone()));
+        let de_header = Denunciation::try_from((&s_header_1, &s_header_2, *CHAINID)).unwrap();
+        let (_, _, s_endo_1, s_endo_2, _) =
+            gen_endorsements_for_denunciation(None, Some(keypair_v1.clone()));
+        let de_endorsement = Denunciation::try_from((&s_endo_1, &s_endo_2, *CHAINID)).unwrap();
+        assert_eq!(de_header.keypair_version(), 1);
+        assert_eq!(de_endorsement.keypair_version(), 1);
+        assert!(de_header.is_valid_with_chain(*CHAINID));
+        assert!(de_endorsement.is_valid_with_chain(*CHAINID));
+
+        // the key pair version of a header is the highest one it carries, wherever it is
+        assert_eq!(
+            header(&keypair_v0, vec![endorsement(&keypair_v0, 0)], vec![]).max_keypair_version(),
+            0
+        );
+        assert_eq!(header(&keypair_v1, vec![], vec![]).max_keypair_version(), 1);
+        assert_eq!(
+            header(&keypair_v0, vec![endorsement(&keypair_v1, 0)], vec![]).max_keypair_version(),
+            1
+        );
+        assert_eq!(
+            header(&keypair_v0, vec![], vec![de_header.clone()]).max_keypair_version(),
+            1
+        );
+        assert_eq!(
+            header(&keypair_v0, vec![], vec![de_endorsement.clone()]).max_keypair_version(),
+            1
+        );
+
+        // a header where everything is of version 1, except one endorsement
+        let secured_header = header(
+            &keypair_v1,
+            vec![endorsement(&keypair_v1, 0), endorsement(&keypair_v0, 1)],
+            vec![de_header, de_endorsement],
+        );
+        assert_eq!(secured_header.max_keypair_version(), 1);
+        secured_header.verify_signature(*CHAINID).unwrap();
+        // the address of the creator is the hash of its public key, as for a version 0 key
+        assert_eq!(
+            secured_header.content_creator_address,
+            Address::from_public_key(&keypair_v1.get_public_key())
+        );
+
+        // it goes through serialization unchanged, and everything in it still verifies
+        let mut buffer = Vec::new();
+        SecureShareSerializer::new()
+            .serialize(&secured_header, &mut buffer)
+            .unwrap();
+        let (rest, deserialized): (&[u8], SecuredHeader) = SecureShareDeserializer::new(
+            BlockHeaderDeserializer::new(
+                THREAD_COUNT,
+                ENDORSEMENT_COUNT,
+                MAX_DENUNCIATIONS_PER_BLOCK_HEADER,
+                None,
+                *CHAINID,
+            ),
+            *CHAINID,
+        )
+        .deserialize::<DeserializeError>(&buffer)
+        .unwrap();
+        assert!(rest.is_empty());
+        assert_eq!(deserialized.id, secured_header.id);
+        assert_eq!(deserialized.content, secured_header.content);
+        assert_eq!(deserialized.max_keypair_version(), 1);
+        deserialized.verify_signature(*CHAINID).unwrap();
+        for endorsement in &deserialized.content.endorsements {
+            endorsement.verify_signature(*CHAINID).unwrap();
+        }
+        for denunciation in &deserialized.content.denunciations {
+            assert!(denunciation.is_valid_with_chain(*CHAINID));
+        }
+    }
+
+    #[test]
     fn test_block_header_no_parents_ser_der() {
         let slot = Slot::new(0, 1);
         let block_header_1 = BlockHeader {
@@ -743,8 +884,8 @@ mod test {
         // Test with batch len == 1 (no // verif)
         let batch_1 = [(
             secured_header_1.compute_signed_hash(*CHAINID),
-            secured_header_1.signature,
-            secured_header_1.content_creator_pub_key,
+            secured_header_1.signature.clone(),
+            secured_header_1.content_creator_pub_key.clone(),
         )];
         verify_signature_batch(&batch_1).unwrap();
 

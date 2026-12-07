@@ -12,6 +12,7 @@ use massa_models::{
 };
 use massa_signature::KeyPair;
 use massa_time::MassaTime;
+use massa_versioning::versioning::MipStore;
 use massa_wallet::Wallet;
 use parking_lot::RwLock;
 use std::{sync::Arc, thread, time::Instant};
@@ -25,6 +26,7 @@ pub(crate) struct EndorsementFactoryWorker {
     factory_receiver: MassaReceiver<()>,
     half_t0: MassaTime,
     endorsement_serializer: EndorsementSerializer,
+    mip_store: MipStore,
 }
 
 impl EndorsementFactoryWorker {
@@ -35,6 +37,7 @@ impl EndorsementFactoryWorker {
         wallet: Arc<RwLock<Wallet>>,
         channels: FactoryChannels,
         factory_receiver: MassaReceiver<()>,
+        mip_store: MipStore,
     ) -> thread::JoinHandle<()> {
         thread::Builder::new()
             .name("endorsement-factory".into())
@@ -49,6 +52,7 @@ impl EndorsementFactoryWorker {
                     channels,
                     factory_receiver,
                     endorsement_serializer: EndorsementSerializer::new(),
+                    mip_store,
                 };
                 this.run();
             })
@@ -119,6 +123,28 @@ impl EndorsementFactoryWorker {
                         // the selected block producer is not managed locally => continue
                         continue;
                     };
+                // An endorsement signed with a key pair of a version that is not accepted at
+                // its slot is invalid for the whole network: do not produce it.
+                let keypair_version_accepted = get_block_slot_timestamp(
+                    self.cfg.thread_count,
+                    self.cfg.t0,
+                    self.cfg.genesis_timestamp,
+                    slot,
+                )
+                .map(|slot_ts| {
+                    self.mip_store
+                        .is_keypair_version_accepted_at(producer_keypair.get_version(), slot_ts)
+                })
+                .unwrap_or(false);
+                if !keypair_version_accepted {
+                    warn!(
+                        "not producing an endorsement at slot {} for address {}: key pairs of version {} are not accepted at that slot",
+                        slot,
+                        producer_addr,
+                        producer_keypair.get_version()
+                    );
+                    continue;
+                }
                 producers_indices.push((producer_keypair, index));
             }
         }

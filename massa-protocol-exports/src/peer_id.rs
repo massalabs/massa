@@ -2,23 +2,42 @@ use std::{fmt::Display, hash::Hash, str::FromStr};
 
 use massa_hash::Hash as MassaHash;
 use massa_serialization::{Deserializer, Serializer};
-use massa_signature::{KeyPair, PublicKey, PublicKeyDeserializer, Signature};
+use massa_signature::{KeyPair, PublicKey, PublicKeyDeserializer, PublicKeyV0, Signature};
 use peernet::peer_id::PeerId as PeernetPeerId;
 
 use crate::ProtocolError;
 
+/// Identity of a node on the network: the public key of its node key pair.
+///
+/// A node key pair is a version 0 (Ed25519) key pair: the handshake and the bootstrap
+/// exchange carry version 0 signatures of a fixed size. A public key of another version
+/// is not a peer id, whatever the active MIPs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Copy)]
 pub struct PeerId {
-    public_key: PublicKey,
+    public_key: PublicKeyV0,
 }
 
 impl PeerId {
+    /// Peer id of the public key of a node key pair.
+    ///
+    /// Panics if the key is not a version 0 key: use it only with keys known to be node
+    /// keys, and [`PeerId::try_from_public_key`] with a key received from outside.
     pub fn from_public_key(public_key: PublicKey) -> Self {
-        Self { public_key }
+        Self::try_from_public_key(public_key).expect("a node public key is a version 0 key")
+    }
+
+    /// Peer id of a public key. Fails if the key is not a version 0 key.
+    pub fn try_from_public_key(public_key: PublicKey) -> Result<Self, ProtocolError> {
+        match public_key {
+            PublicKey::PublicKeyV0(public_key) => Ok(Self { public_key }),
+            _ => Err(ProtocolError::GeneralProtocolError(
+                "a peer id is a version 0 public key".to_string(),
+            )),
+        }
     }
 
     pub fn get_public_key(&self) -> PublicKey {
-        self.public_key
+        PublicKey::PublicKeyV0(self.public_key)
     }
 
     pub fn verify_signature(
@@ -26,7 +45,7 @@ impl PeerId {
         hash: &MassaHash,
         signature: &Signature,
     ) -> Result<(), ProtocolError> {
-        self.public_key
+        self.get_public_key()
             .verify_signature(hash, signature)
             .map_err(|err| ProtocolError::GeneralProtocolError(err.to_string()))
     }
@@ -38,7 +57,7 @@ impl FromStr for PeerId {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let public_key = PublicKey::from_str(s)
             .map_err(|err| ProtocolError::GeneralProtocolError(err.to_string()))?;
-        Ok(Self { public_key })
+        Self::try_from_public_key(public_key)
     }
 }
 
@@ -50,9 +69,7 @@ impl Display for PeerId {
 
 impl PeernetPeerId for PeerId {
     fn generate() -> Self {
-        Self {
-            public_key: KeyPair::generate(0).unwrap().get_public_key(),
-        }
+        Self::from_public_key(KeyPair::generate(0).unwrap().get_public_key())
     }
 }
 
@@ -94,9 +111,11 @@ impl Deserializer<PeerId> for PeerIdDeserializer {
         &self,
         buffer: &'a [u8],
     ) -> nom::IResult<&'a [u8], PeerId, E> {
-        self.public_key_deserializer
-            .deserialize(buffer)
-            .map(|(buffer, public_key)| (buffer, PeerId { public_key }))
+        let (rest, public_key) = self.public_key_deserializer.deserialize(buffer)?;
+        let peer_id = PeerId::try_from_public_key(public_key).map_err(|_| {
+            nom::Err::Error(E::from_error_kind(buffer, nom::error::ErrorKind::Fail))
+        })?;
+        Ok((rest, peer_id))
     }
 }
 
