@@ -1,7 +1,8 @@
-use std::thread::JoinHandle;
+use std::{sync::Arc, thread::JoinHandle};
 
 use massa_channel::{receiver::MassaReceiver, sender::MassaSender};
 use massa_consensus_exports::ConsensusController;
+use massa_execution_exports::ExecutionController;
 use massa_metrics::MassaMetrics;
 use massa_pool_exports::PoolController;
 use massa_pos_exports::SelectorController;
@@ -67,6 +68,7 @@ impl BlockHandler {
         cache: SharedBlockCache,
         storage: Storage,
         mip_store: MipStore,
+        execution_controller: Arc<dyn ExecutionController>,
         massa_metrics: MassaMetrics,
     ) -> Self {
         let block_retrieval_thread = start_retrieval_thread(
@@ -86,6 +88,7 @@ impl BlockHandler {
             cache.clone(),
             storage.clone_without_refs(),
             mip_store,
+            execution_controller,
             massa_metrics,
         );
         let block_propagation_thread = start_propagation_thread(

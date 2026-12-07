@@ -1,5 +1,6 @@
 use massa_channel::{receiver::MassaReceiver, sender::MassaSender, MassaChannel};
 use massa_consensus_exports::ConsensusController;
+use massa_execution_exports::ExecutionController;
 use massa_metrics::MassaMetrics;
 use massa_models::node::NodeId;
 use massa_pool_exports::PoolController;
@@ -180,6 +181,7 @@ pub fn start_protocol_controller(
     consensus_controller: Box<dyn ConsensusController>,
     bootstrap_peers: Option<BootstrapPeers>,
     pool_controller: Box<dyn PoolController>,
+    execution_controller: Box<dyn ExecutionController>,
     storage: Storage,
     protocol_channels: ProtocolChannels,
     mip_store: MipStore,
@@ -331,6 +333,7 @@ pub fn start_protocol_controller(
         network_controller,
         consensus_controller,
         pool_controller,
+        Arc::from(execution_controller),
         (sender_blocks, receiver_blocks),
         (sender_endorsements, receiver_endorsements),
         (sender_operations, receiver_operations),

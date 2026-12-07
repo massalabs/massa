@@ -1698,6 +1698,146 @@ mod tests {
         assert!(interface.address_from_public_key(&public_key_1).is_err());
     }
 
+    // On-chain public key registry (see `massa_models::public_key_registry`): the datastore
+    // entry that records the public key of a user address is written by the registry and by
+    // nothing else, from the activation of MIP-0003.
+    #[test]
+    fn test_public_key_registry_entry_is_reserved_and_paid_by_the_account() {
+        use massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED;
+        use massa_models::public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
+        use massa_versioning::mips::get_mip_list;
+        use massa_versioning::versioning::{MipStatsConfig, MipStore};
+        use num::rational::Ratio;
+
+        let public_key = KeyPair::generate(1).unwrap().get_public_key();
+        let user_addr = Address::from_public_key(&public_key);
+        let interface = InterfaceImpl::new_default(user_addr, None, None);
+        let cost_per_byte = ExecutionConfig::default()
+            .storage_costs_constants
+            .ledger_cost_per_byte;
+        let balance = || interface.context.lock().get_balance(&user_addr).unwrap();
+        let registered_key = || {
+            interface
+                .context
+                .lock()
+                .get_registered_public_key(&user_addr)
+        };
+        let register = |reserved_coins: Amount| {
+            interface
+                .context
+                .lock()
+                .register_public_key(&user_addr, &public_key, reserved_coins)
+                .unwrap()
+        };
+
+        // Before the activation of MIP-0003 there is no registry: the entry is an ordinary
+        // one, that a contract running as the user can write, and it registers nothing.
+        let mip_store_with_registry = interface.context.lock().address_factory.mip_store.clone();
+        let [mip_0001, mip_0002, _] = get_mip_list();
+        let mip_stats_config = MipStatsConfig {
+            block_count_considered: MIP_STORE_STATS_BLOCK_CONSIDERED,
+            warn_announced_version_ratio: Ratio::new_raw(30, 100),
+        };
+        interface.context.lock().address_factory.mip_store =
+            MipStore::try_from(([mip_0001, mip_0002], mip_stats_config)).unwrap();
+        interface
+            .raw_set_data(PUBLIC_KEY_REGISTRY_DATASTORE_KEY, b"something")
+            .unwrap();
+        interface
+            .raw_append_data(PUBLIC_KEY_REGISTRY_DATASTORE_KEY, b" else")
+            .unwrap();
+        assert!(!register(Amount::zero()));
+        assert_eq!(registered_key(), None);
+
+        // From the activation, no host function can write, extend or delete the entry of a
+        // user address. The other entries are not concerned.
+        interface.context.lock().address_factory.mip_store = mip_store_with_registry;
+        let key = PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
+        let user = user_addr.to_string();
+        assert!(interface.raw_set_data(key, &public_key.to_bytes()).is_err());
+        assert!(interface.raw_append_data(key, b"!").is_err());
+        assert!(interface.raw_delete_data(key).is_err());
+        assert!(interface
+            .raw_set_data_for(&user, key, &public_key.to_bytes())
+            .is_err());
+        assert!(interface.raw_append_data_for(&user, key, b"!").is_err());
+        assert!(interface.raw_delete_data_for(&user, key).is_err());
+        interface.raw_set_data(b"another key", b"value").unwrap();
+        interface.raw_append_data(b"another key", b"!").unwrap();
+        interface.raw_delete_data(b"another key").unwrap();
+        assert_eq!(
+            interface.raw_get_data(key).unwrap(),
+            b"something else".to_vec()
+        );
+        // what was written before the activation is not the key of the address
+        assert_eq!(registered_key(), None);
+
+        // The key is not recorded when the account cannot pay the storage on top of the coins
+        // that its operation may spend.
+        let balance_before = balance();
+        assert!(!register(balance_before));
+        assert_eq!(balance(), balance_before);
+        assert_eq!(registered_key(), None);
+
+        // The key is recorded in place of what was there. The account pays the storage of the
+        // bytes that are added: the entry and its key were already paid.
+        assert!(register(Amount::zero()));
+        assert_eq!(registered_key(), Some(public_key.clone()));
+        assert_eq!(interface.raw_get_data(key).unwrap(), public_key.to_bytes());
+        assert_eq!(
+            balance_before.saturating_sub(balance()),
+            cost_per_byte
+                .checked_mul_u64((public_key.to_bytes().len() - b"something else".len()) as u64)
+                .unwrap()
+        );
+
+        // once recorded, nothing changes any more
+        let balance_before = balance();
+        assert!(!register(Amount::zero()));
+        assert_eq!(balance(), balance_before);
+        assert!(interface.raw_delete_data(key).is_err());
+        assert_eq!(registered_key(), Some(public_key.clone()));
+
+        // A reference to the registry is of no use to a smart contract: it is not a public
+        // key that the host functions accept.
+        let reference = public_key.registry_reference().to_string();
+        assert!(interface.address_from_public_key(&reference).is_err());
+        let keypair_1 = KeyPair::generate(1).unwrap();
+        let signature = keypair_1
+            .sign(&massa_hash::Hash::compute_from(b"data"))
+            .unwrap()
+            .to_string();
+        assert!(interface
+            .signature_verify(b"data", &signature, &keypair_1.get_public_key().to_string())
+            .unwrap());
+        assert!(!interface
+            .signature_verify(
+                b"data",
+                &signature,
+                &keypair_1.get_public_key().registry_reference().to_string()
+            )
+            .unwrap_or(false));
+
+        // a version 0 public key is never recorded
+        let public_key_0 = KeyPair::generate(0).unwrap().get_public_key();
+        let user_addr_0 = Address::from_public_key(&public_key_0);
+        let interface_0 = InterfaceImpl::new_default(user_addr_0, None, None);
+        assert!(!interface_0
+            .context
+            .lock()
+            .register_public_key(&user_addr_0, &public_key_0, Amount::zero())
+            .unwrap());
+        assert!(!interface_0.has_data(key).unwrap());
+
+        // the entry of that name of a smart contract address is an ordinary entry
+        let sc_addr =
+            Address::from_str("AS1Bc3kZ6LhPLJvXV4vcVJLFRExRFbkPWD7rCg9aAdQ1NGzRwgnu").unwrap();
+        let interface_sc = InterfaceImpl::new_default(sc_addr, None, None);
+        interface_sc.raw_set_data(key, b"value").unwrap();
+        interface_sc.raw_append_data(key, b"!").unwrap();
+        interface_sc.raw_delete_data(key).unwrap();
+    }
+
     // The runtime can gate changes on the reported version: it must follow the execution
     // component version active at the current slot, on both sides of an activation.
     #[test]

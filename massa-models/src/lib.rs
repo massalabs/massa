@@ -54,6 +54,8 @@ pub mod operation;
 pub mod output_event;
 /// pre-hashed trait, for hash less hashmap/set
 pub mod prehash;
+/// on-chain public key registry
+pub mod public_key_registry;
 /// rolls
 pub mod rolls;
 /// trait for [massa_signature::Signature] secured data-structs

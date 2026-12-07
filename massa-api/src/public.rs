@@ -28,9 +28,9 @@ use massa_api_exports::{
 use massa_consensus_exports::block_status::DiscardReason;
 use massa_consensus_exports::ConsensusController;
 use massa_execution_exports::{
-    ExecutionController, ExecutionQueryRequest, ExecutionQueryRequestItem, ExecutionQueryResponse,
-    ExecutionQueryResponseItem, ExecutionStackElement, ReadOnlyExecutionRequest,
-    ReadOnlyExecutionTarget,
+    verify_operation_signature, ExecutionController, ExecutionQueryRequest,
+    ExecutionQueryRequestItem, ExecutionQueryResponse, ExecutionQueryResponseItem,
+    ExecutionStackElement, ReadOnlyExecutionRequest, ReadOnlyExecutionTarget,
 };
 use massa_models::{
     address::Address,
@@ -1492,20 +1492,25 @@ impl MassaRpcServer for API<Public> {
                         .0
                         .keypair_factory
                         .mip_store
-                        .is_keypair_version_accepted_at(operation.keypair_version(), now)
+                        .is_operation_keypair_accepted_at(&operation, now)
                     {
                         return Err(ApiError::BadRequest(format!(
-                            "key pair version {} is not accepted at this time",
-                            operation.keypair_version()
+                            "{} is not accepted at this time",
+                            operation.keypair_description()
                         ))
                         .into());
                     }
 
-                    let _verify_signature =
-                        match operation.verify_signature(self.0.api_settings.chain_id) {
-                            Ok(()) => (),
-                            Err(e) => return Err(ApiError::ModelsError(e).into()),
-                        };
+                    // against the registered key of the final state if the operation gives its
+                    // creator by a reference to the public key registry
+                    let _verify_signature = match verify_operation_signature(
+                        self.0.execution_controller.as_ref(),
+                        &operation,
+                        self.0.api_settings.chain_id,
+                    ) {
+                        Ok(()) => (),
+                        Err(e) => return Err(ApiError::ModelsError(e).into()),
+                    };
                     Ok(operation)
                 }
                 Err(e) => Err(e),

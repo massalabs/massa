@@ -362,9 +362,15 @@ impl UserAddress {
 
 #[transition::impl_version(versions("0"), structures("UserAddress"))]
 impl UserAddress {
-    /// Computes address associated with given public key (of any version)
+    /// Computes address associated with given public key (of any version).
+    ///
+    /// A reference to a key of the on-chain public key registry gives the address of the key
+    /// it refers to: the reference holds the hash of the bytes of that key.
     pub fn from_public_key(public_key: &PublicKey) -> Self {
-        UserAddress(Hash::compute_from(&public_key.to_bytes()))
+        match public_key.registry_reference_hash() {
+            Some(hash) => UserAddress(hash),
+            None => UserAddress(Hash::compute_from(&public_key.to_bytes())),
+        }
     }
 }
 

@@ -1,6 +1,8 @@
 // Copyright (c) 2022 MASSA LABS <info@massa.net>
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use crate::handlers::block_handler::{AskForBlockInfo, BlockInfoReply, BlockMessage};
 use crate::handlers::operation_handler::OperationMessage;
@@ -8,13 +10,15 @@ use crate::messages::Message;
 use crate::wrap_network::MockActiveConnectionsTraitWrapper;
 
 use super::universe::{ProtocolForeignControllers, ProtocolTestUniverse};
+use massa_models::address::Address;
 use massa_models::block_header::SecuredHeader;
 use massa_models::config::CHAINID;
 use massa_models::operation::{OperationId, OperationPrefixId};
 use massa_models::prehash::PreHashSet;
+use massa_models::public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
 use massa_models::{block_id::BlockId, slot::Slot};
 use massa_protocol_exports::PeerId;
-use massa_protocol_exports::ProtocolConfig;
+use massa_protocol_exports::{test_exports::tools, ProtocolConfig};
 use massa_signature::KeyPair;
 use massa_test_framework::{TestUniverse, WaitPoint};
 use massa_time::MassaTime;
@@ -389,6 +393,150 @@ fn test_full_ask_block_workflow() {
         })),
     );
     waitpoint.wait();
+}
+
+#[test]
+fn test_block_with_operation_by_reference_waits_for_the_registered_key_to_be_final() {
+    // A block holds an operation whose creator is given by a reference to the public key
+    // registry. When the operations of the block are received, the key is not in the registry
+    // of our final state yet: the operation cannot be verified. It must not be stored, the
+    // block is not invalid and the peer is not banned. Once the ask has timed out, the
+    // operations are asked again: the key is final by then, and the block is completed.
+    let protocol_config = ProtocolConfig {
+        thread_count: 2,
+        ask_block_timeout: MassaTime::from_millis(300),
+        max_serialized_operations_size_per_block: 300_000,
+        ..Default::default()
+    };
+
+    let block_creator = KeyPair::generate(0).unwrap();
+    let op_creator = KeyPair::generate(1).unwrap();
+    let op_creator_public_key = op_creator.get_public_key();
+    let op_1 = tools::create_operation_by_registry_reference_with_expire_period(&op_creator, 5);
+    assert!(op_1.content_creator_pub_key.is_registry_reference());
+    let op_thread = op_1
+        .content_creator_address
+        .get_thread(protocol_config.thread_count);
+    let block = ProtocolTestUniverse::create_block(
+        &block_creator,
+        Slot::new(1, op_thread),
+        vec![op_1.clone()],
+        vec![],
+        vec![],
+    );
+    let node_a_keypair = KeyPair::generate(0).unwrap();
+    let node_a_peer_id = PeerId::from_public_key(node_a_keypair.get_public_key());
+
+    let waitpoint = WaitPoint::new();
+    let mut foreign_controllers = ProtocolForeignControllers::new_with_mocks();
+    ProtocolTestUniverse::peer_db_boilerplate(&mut foreign_controllers.peer_db.write());
+    foreign_controllers
+        .consensus_controller
+        .expect_register_block_header()
+        .return_once(move |block_id, header| {
+            assert_eq!(block_id, block.id);
+            assert_eq!(header.id, block.content.header.id);
+        });
+
+    // the public key registry of the final state: empty at first
+    let key_is_final = Arc::new(AtomicBool::new(false));
+    let key_is_final_clone = key_is_final.clone();
+    let registry_lookups = Arc::new(AtomicUsize::new(0));
+    let registry_lookups_clone = registry_lookups.clone();
+    foreign_controllers
+        .execution_controller
+        .expect_get_final_and_active_data_entry()
+        .returning(move |input| {
+            registry_lookups_clone.fetch_add(1, Ordering::SeqCst);
+            input
+                .into_iter()
+                .map(|(address, key)| {
+                    assert_eq!(address, Address::from_public_key(&op_creator_public_key));
+                    assert_eq!(key, PUBLIC_KEY_REGISTRY_DATASTORE_KEY);
+                    let value = key_is_final_clone
+                        .load(Ordering::SeqCst)
+                        .then(|| op_creator_public_key.to_bytes());
+                    (value.clone(), value)
+                })
+                .collect()
+        });
+
+    let ask_operations = || {
+        TestsStepMatch::AskData((
+            PeerIdMatchers::PeerId(node_a_peer_id),
+            block.id,
+            AskForBlockInfo::Operations(vec![op_1.id]),
+        ))
+    };
+    block_retrieval_mock(
+        vec![
+            TestsStepMatch::AskData((
+                PeerIdMatchers::PeerId(node_a_peer_id),
+                block.id,
+                AskForBlockInfo::OperationIds,
+            )),
+            ask_operations(),
+            // asked again once the first ask has timed out
+            ask_operations(),
+            TestsStepMatch::BlockManaged((block.id, true)),
+        ],
+        &mut foreign_controllers,
+        waitpoint.get_trigger_handle(),
+    );
+
+    let universe = ProtocolTestUniverse::new(foreign_controllers, protocol_config);
+
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::Header(block.content.header.clone()))),
+    );
+    universe
+        .module_controller
+        .send_wishlist_delta(
+            vec![(block.id, Some(block.content.header.clone()))]
+                .into_iter()
+                .collect(),
+            PreHashSet::<BlockId>::default(),
+        )
+        .unwrap();
+    // asked for the operation ids
+    waitpoint.wait();
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::OperationIds(vec![op_1.id]),
+        })),
+    );
+    // asked for the operation
+    waitpoint.wait();
+
+    // The operation arrives while the key is not final: it is not stored, and nothing else
+    // happens (the mocks accept no ban, no invalid block and no block registration here).
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::Operations(vec![op_1.clone()]),
+        })),
+    );
+    // asked for the operation again, after the timeout of the first ask
+    waitpoint.wait();
+    assert_eq!(registry_lookups.load(Ordering::SeqCst), 1);
+    assert!(universe.storage.read_operations().get(&op_1.id).is_none());
+
+    // the key is now final: the same operation completes the block
+    key_is_final.store(true, Ordering::SeqCst);
+    universe.mock_message_receive(
+        &node_a_peer_id,
+        Message::Block(Box::new(BlockMessage::DataResponse {
+            block_id: block.id,
+            block_info: BlockInfoReply::Operations(vec![op_1.clone()]),
+        })),
+    );
+    waitpoint.wait();
+    assert_eq!(registry_lookups.load(Ordering::SeqCst), 2);
+    assert!(universe.storage.read_operations().get(&op_1.id).is_some());
 }
 
 #[test]
