@@ -2,6 +2,7 @@ use num::rational::Ratio;
 use std::{collections::HashMap, fs::read_to_string, time::Duration};
 
 use massa_consensus_exports::MockConsensusController;
+use massa_execution_exports::MockExecutionController;
 use massa_metrics::MassaMetrics;
 use massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED;
 use massa_pool_exports::MockPoolController;
@@ -163,6 +164,7 @@ fn basic() {
         consensus_controller1,
         None,
         pool_controller1,
+        Box::new(MockExecutionController::new()),
         storage1,
         channels1,
         mip_store.clone(),
@@ -175,6 +177,7 @@ fn basic() {
         consensus_controller2,
         None,
         pool_controller2,
+        Box::new(MockExecutionController::new()),
         storage2,
         channels2,
         mip_store,
@@ -324,6 +327,7 @@ fn stop_with_controller_still_exists() {
         consensus_controller1,
         None,
         pool_controller1,
+        Box::new(MockExecutionController::new()),
         storage1,
         channels1,
         mip_store.clone(),
@@ -336,6 +340,7 @@ fn stop_with_controller_still_exists() {
         consensus_controller2,
         None,
         pool_controller2,
+        Box::new(MockExecutionController::new()),
         storage2,
         channels2,
         mip_store,

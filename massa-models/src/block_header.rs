@@ -802,6 +802,28 @@ mod test {
             1
         );
 
+        // A reference to the on-chain public key registry in place of a public key is not a
+        // key pair version. Only operations may give their creator by reference: wherever one
+        // sits in a header, the header is of the version of the reference, which is never
+        // accepted, and nothing verifies against a reference.
+        let reference = keypair_v1.get_public_key().registry_reference();
+        let reference_version = massa_signature::PUBLIC_KEY_REGISTRY_REFERENCE_VERSION;
+        let mut endorsement_by_reference = endorsement(&keypair_v1, 0);
+        endorsement_by_reference.content_creator_pub_key = reference.clone();
+        assert_eq!(
+            endorsement_by_reference.keypair_version(),
+            reference_version
+        );
+        assert!(endorsement_by_reference.verify_signature(*CHAINID).is_err());
+        assert_eq!(
+            header(&keypair_v0, vec![endorsement_by_reference], vec![]).max_keypair_version(),
+            reference_version
+        );
+        let mut header_by_reference = header(&keypair_v1, vec![], vec![]);
+        header_by_reference.content_creator_pub_key = reference;
+        assert_eq!(header_by_reference.max_keypair_version(), reference_version);
+        assert!(header_by_reference.verify_signature(*CHAINID).is_err());
+
         // a header where everything is of version 1, except one endorsement
         let secured_header = header(
             &keypair_v1,

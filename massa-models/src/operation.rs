@@ -18,7 +18,7 @@ use massa_serialization::{
     U16VarIntSerializer, U32VarIntDeserializer, U32VarIntSerializer, U64VarIntDeserializer,
     U64VarIntSerializer,
 };
-use massa_signature::PublicKey;
+use massa_signature::{KeyPair, PublicKey};
 use nom::error::{context, ErrorKind};
 use nom::multi::length_count;
 use nom::sequence::tuple;
@@ -972,7 +972,85 @@ impl Deserializer<OperationType> for OperationTypeDeserializer {
     }
 }
 
+impl Operation {
+    /// Same as [`SecureShareContent::new_verifiable`], but the creator is given by a reference
+    /// to its public key in the on-chain public key registry instead of the key
+    /// (see [`crate::public_key_registry`]).
+    ///
+    /// The operation is smaller by the size of the key, and it is another operation: its id
+    /// and the hash that is signed are computed from the reference. It is accepted only once
+    /// the key of `keypair` is registered and final.
+    pub fn new_verifiable_by_registry_reference(
+        self,
+        content_serializer: OperationSerializer,
+        keypair: &KeyPair,
+        chain_id: u64,
+    ) -> Result<SecureShareOperation, ModelsError> {
+        let mut content_serialized = Vec::new();
+        content_serializer.serialize(&self, &mut content_serialized)?;
+        let reference = keypair.get_public_key().registry_reference();
+        let hash = self.compute_hash(&content_serialized, &reference, chain_id);
+        let signature = keypair.sign(&self.compute_signed_hash(&reference, &hash, chain_id))?;
+        Ok(SecureShare {
+            signature,
+            content_creator_address: Address::from_public_key(&reference),
+            content_creator_pub_key: reference,
+            content: self,
+            serialized_data: content_serialized,
+            id: OperationId::new(hash),
+        })
+    }
+}
+
 impl SecureShareOperation {
+    /// Verifies the signature of an operation whose creator is given by a reference to the
+    /// on-chain public key registry, against `registered_key`: the key that the caller read
+    /// from the registry for the creator address.
+    ///
+    /// Fails if the creator public key of the operation is not a reference to
+    /// `registered_key`.
+    pub fn verify_signature_with_registered_key(
+        &self,
+        registered_key: &PublicKey,
+        chain_id: u64,
+    ) -> Result<(), ModelsError> {
+        if !self
+            .content_creator_pub_key
+            .is_registry_reference_to(registered_key)
+        {
+            return Err(ModelsError::MassaSignatureError(
+                massa_signature::MassaSignatureError::SignatureError(
+                    "the creator public key of the operation is not a reference to the registered key".to_string(),
+                ),
+            ));
+        }
+        Ok(
+            registered_key
+                .verify_signature(&self.compute_signed_hash(chain_id), &self.signature)?,
+        )
+    }
+
+    /// Describes the key pair of the operation, for the messages that say whether it is
+    /// accepted: the version of its public key and of its signature, or that its creator is
+    /// given by a reference to the on-chain public key registry.
+    pub fn keypair_description(&self) -> String {
+        let signature_version = self.signature.get_version();
+        if self.content_creator_pub_key.is_registry_reference() {
+            format!(
+                "a reference to the public key registry with a signature of version {}",
+                signature_version
+            )
+        } else if signature_version == self.content_creator_pub_key.get_version() {
+            format!("key pair version {}", signature_version)
+        } else {
+            format!(
+                "public key version {} with a signature of version {}",
+                self.content_creator_pub_key.get_version(),
+                signature_version
+            )
+        }
+    }
+
     /// get the range of periods during which an operation is valid
     /// Range: `(op.expire_period - cfg.operation_validity_period) -> op.expire_period` (included)
     pub fn get_validity_range(&self, operation_validity_period: u64) -> RangeInclusive<u64> {
@@ -1661,6 +1739,122 @@ mod tests {
         assert_eq!(res_op, op);
 
         assert_eq!(op.get_validity_range(10), 40..=50);
+    }
+
+    #[test]
+    #[serial]
+    fn test_transaction_by_public_key_registry_reference() {
+        let sender_keypair = KeyPair::generate(1).unwrap();
+        let sender_public_key = sender_keypair.get_public_key();
+        let content = Operation {
+            fee: Amount::from_str("20").unwrap(),
+            op: OperationType::Transaction {
+                recipient_address: Address::from_public_key(
+                    &KeyPair::generate(0).unwrap().get_public_key(),
+                ),
+                amount: Amount::default(),
+            },
+            expire_period: 50,
+        };
+        let full: SecureShareOperation = Operation::new_verifiable(
+            content.clone(),
+            OperationSerializer::new(),
+            &sender_keypair,
+            *CHAINID,
+        )
+        .unwrap();
+        let by_reference = content
+            .new_verifiable_by_registry_reference(
+                OperationSerializer::new(),
+                &sender_keypair,
+                *CHAINID,
+            )
+            .unwrap();
+
+        // same creator address and content, a reference in place of the key
+        assert_eq!(
+            by_reference.content_creator_pub_key,
+            sender_public_key.registry_reference()
+        );
+        assert_eq!(
+            by_reference.content_creator_address,
+            full.content_creator_address
+        );
+        assert_eq!(by_reference.content, full.content);
+        assert_eq!(by_reference.serialized_data, full.serialized_data);
+        assert_eq!(by_reference.signature.get_version(), 1);
+        assert_eq!(
+            by_reference.keypair_version(),
+            massa_signature::PUBLIC_KEY_REGISTRY_REFERENCE_VERSION
+        );
+
+        assert_eq!(full.keypair_description(), "key pair version 1");
+        assert_eq!(
+            by_reference.keypair_description(),
+            "a reference to the public key registry with a signature of version 1"
+        );
+
+        // it is another operation, smaller by the size of the key less the size of the reference
+        assert_ne!(by_reference.id, full.id);
+        assert_eq!(
+            full.serialized_size() - by_reference.serialized_size(),
+            sender_public_key.get_ser_len() - 33
+        );
+
+        // it verifies against the registered key only
+        full.verify_signature(*CHAINID).unwrap();
+        assert!(by_reference.verify_signature(*CHAINID).is_err());
+        by_reference
+            .verify_signature_with_registered_key(&sender_public_key, *CHAINID)
+            .unwrap();
+        assert!(by_reference
+            .verify_signature_with_registered_key(
+                &KeyPair::generate(1).unwrap().get_public_key(),
+                *CHAINID
+            )
+            .is_err());
+        assert!(by_reference
+            .verify_signature_with_registered_key(&by_reference.content_creator_pub_key, *CHAINID)
+            .is_err());
+        assert!(full
+            .verify_signature_with_registered_key(&sender_public_key, *CHAINID)
+            .is_err());
+        // the signature of the operation that carries the key does not fit the reference
+        let mut swapped = by_reference.clone();
+        swapped.signature = full.signature.clone();
+        assert!(swapped
+            .verify_signature_with_registered_key(&sender_public_key, *CHAINID)
+            .is_err());
+
+        // serialization round trip: the id and the address come back from the reference
+        let mut ser_op = Vec::new();
+        SecureShareSerializer::new()
+            .serialize(&by_reference, &mut ser_op)
+            .unwrap();
+        assert_eq!(ser_op.len(), by_reference.serialized_size());
+        let (rest, res_op): (&[u8], SecureShareOperation) = SecureShareDeserializer::new(
+            OperationDeserializer::new(
+                MAX_BYTECODE_LENGTH,
+                MAX_FUNCTION_NAME_LENGTH,
+                MAX_PARAMETERS_SIZE,
+                MAX_OPERATION_DATASTORE_ENTRY_COUNT,
+                MAX_OPERATION_DATASTORE_KEY_LENGTH,
+                MAX_OPERATION_DATASTORE_VALUE_LENGTH,
+            ),
+            *CHAINID,
+        )
+        .deserialize::<DeserializeError>(&ser_op)
+        .unwrap();
+        assert!(rest.is_empty());
+        assert_eq!(res_op, by_reference);
+        assert_eq!(res_op.id, by_reference.id);
+        assert_eq!(
+            res_op.content_creator_address,
+            Address::from_public_key(&sender_public_key)
+        );
+        res_op
+            .verify_signature_with_registered_key(&sender_public_key, *CHAINID)
+            .unwrap();
     }
 
     #[test]

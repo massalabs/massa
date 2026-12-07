@@ -44,21 +44,27 @@ use massa_models::{
     endorsement::EndorsementId,
     execution::EventFilter,
     node::NodeId,
-    operation::OperationId,
+    operation::{OperationId, SecureShareOperation},
     output_event::SCOutputEvent,
     prehash::{CapacityAllocator, PreHashMap},
+    public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY,
     slot::Slot,
     stats::{ConsensusStats, ExecutionStats, NetworkStats},
 };
 use massa_protocol_exports::{
     test_exports::tools::{
         create_block, create_call_sc_op_with_too_much_gas, create_endorsement,
-        create_execute_sc_op_with_too_much_gas, create_operation_with_expire_period,
+        create_execute_sc_op_with_too_much_gas,
+        create_operation_by_registry_reference_with_expire_period,
+        create_operation_with_expire_period,
     },
     MockProtocolController,
 };
 use massa_signature::KeyPair;
 use massa_time::MassaTime;
+use massa_versioning::mips::get_mip_list;
+use massa_versioning::versioning::{MipStatsConfig, MipStore};
+use num::rational::Ratio;
 use serde_json::Value;
 use tempfile::NamedTempFile;
 
@@ -613,6 +619,138 @@ async fn send_operations() {
         .to_string()
         .contains("Upper gas limit for CallSC operation is"));
     println!("{}", err);
+
+    api_public_handle.stop().await;
+}
+
+#[tokio::test]
+async fn send_operations_by_public_key_registry_reference() {
+    // An operation that gives its creator by a reference to the on-chain public key registry
+    // is verified against the key recorded for the creator as of the final state, and is
+    // refused while no key is recorded.
+    let addr: SocketAddr = "[::]:5052".parse().unwrap();
+    let (mut api_public, config) = start_public_api(addr);
+
+    let mut pool_ctrl = MockPoolController::new();
+    pool_ctrl.expect_clone_box().returning(|| {
+        let mut pool_ctrl = MockPoolController::new();
+        pool_ctrl.expect_add_operations().returning(|_a| Ok(()));
+        Box::new(pool_ctrl)
+    });
+    let mut protocol_ctrl = MockProtocolController::new();
+    protocol_ctrl.expect_clone_box().returning(|| {
+        let mut protocol_ctrl = MockProtocolController::new();
+        protocol_ctrl
+            .expect_propagate_operations()
+            .returning(|_a| Ok(()));
+        Box::new(protocol_ctrl)
+    });
+
+    // the registry of the final state holds the key of one account, and the candidate state
+    // alone holds the key of another
+    let registered_keypair = KeyPair::generate(1).unwrap();
+    let registered_public_key = registered_keypair.get_public_key();
+    let candidate_keypair = KeyPair::generate(1).unwrap();
+    let candidate_public_key = candidate_keypair.get_public_key();
+    let mut exec_ctrl = MockExecutionController::new();
+    exec_ctrl
+        .expect_get_final_and_active_data_entry()
+        .returning(move |input| {
+            input
+                .into_iter()
+                .map(|(address, key)| {
+                    assert_eq!(key, PUBLIC_KEY_REGISTRY_DATASTORE_KEY);
+                    if address == Address::from_public_key(&registered_public_key) {
+                        let value = registered_public_key.to_bytes();
+                        (Some(value.clone()), Some(value))
+                    } else if address == Address::from_public_key(&candidate_public_key) {
+                        (None, Some(candidate_public_key.to_bytes()))
+                    } else {
+                        (None, None)
+                    }
+                })
+                .collect()
+        });
+
+    api_public.0.protocol_controller = Box::new(protocol_ctrl);
+    api_public.0.pool_command_sender = Box::new(pool_ctrl);
+    api_public.0.execution_controller = Box::new(exec_ctrl);
+    // MIP-0003 is active: the registry exists
+    api_public.0.keypair_factory.mip_store = MipStore::try_from((
+        get_mip_list(),
+        MipStatsConfig {
+            block_count_considered: massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED,
+            warn_announced_version_ratio: Ratio::new_raw(30, 100),
+        },
+    ))
+    .unwrap();
+
+    let api_public_handle = api_public
+        .serve(&addr, &config)
+        .await
+        .expect("failed to start PUBLIC API");
+
+    let client = HttpClientBuilder::default()
+        .build(format!(
+            "http://localhost:{}",
+            addr.to_string().split(':').next_back().unwrap()
+        ))
+        .unwrap();
+    let send = |operation: SecureShareOperation| {
+        let client = &client;
+        async move {
+            let response: Result<Vec<OperationId>, Error> = client
+                .request(
+                    "send_operations",
+                    rpc_params![vec![OperationInput {
+                        creator_public_key: operation.content_creator_pub_key,
+                        signature: operation.signature,
+                        serialized_content: operation.serialized_data,
+                    }]],
+                )
+                .await;
+            response
+        }
+    };
+
+    // the key is recorded and final: the operation is accepted, under the id computed from
+    // the reference
+    let operation =
+        create_operation_by_registry_reference_with_expire_period(&registered_keypair, u64::MAX);
+    assert!(operation.content_creator_pub_key.is_registry_reference());
+    assert_eq!(send(operation.clone()).await.unwrap(), vec![operation.id]);
+
+    // the signature of another key pair does not verify against the recorded key
+    let mut wrong_signature = operation.clone();
+    wrong_signature.signature =
+        create_operation_by_registry_reference_with_expire_period(&candidate_keypair, u64::MAX)
+            .signature;
+    assert!(send(wrong_signature).await.is_err());
+
+    // no key is recorded as of the final state: refused, with or without a candidate key
+    for keypair in [&candidate_keypair, &KeyPair::generate(1).unwrap()] {
+        let operation =
+            create_operation_by_registry_reference_with_expire_period(keypair, u64::MAX);
+        let err = send(operation).await.unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("no key is recorded for that address as of the final state"),
+            "{}",
+            err
+        );
+    }
+
+    // version 0 keys are not recorded: no reference to them
+    let operation = create_operation_by_registry_reference_with_expire_period(
+        &KeyPair::generate(0).unwrap(),
+        u64::MAX,
+    );
+    let err = send(operation).await.unwrap_err();
+    assert!(
+        err.to_string().contains("is not accepted at this time"),
+        "{}",
+        err
+    );
 
     api_public_handle.stop().await;
 }

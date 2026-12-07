@@ -301,6 +301,27 @@ impl Wallet {
         )
         .unwrap())
     }
+
+    /// Signs an operation with the keypair corresponding to the given address. The operation
+    /// carries a reference to the public key in the on-chain public key registry in place of
+    /// the key, which makes it smaller: the network accepts it only once the key of the
+    /// address is recorded in the registry and final.
+    pub fn create_operation_by_registry_reference(
+        &self,
+        content: Operation,
+        address: Address,
+    ) -> Result<SecureShareOperation, WalletError> {
+        let sender_keypair = self
+            .find_associated_keypair(&address)
+            .ok_or(WalletError::MissingKeyError(address))?;
+        Ok(content
+            .new_verifiable_by_registry_reference(
+                OperationSerializer::new(),
+                sender_keypair,
+                self.chain_id,
+            )
+            .unwrap())
+    }
 }
 
 impl std::fmt::Display for Wallet {

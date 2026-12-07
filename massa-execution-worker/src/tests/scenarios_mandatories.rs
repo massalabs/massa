@@ -23,6 +23,7 @@ use massa_models::config::{
 };
 use massa_models::deferred_calls::DeferredCallId;
 use massa_models::prehash::PreHashMap;
+use massa_models::public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
 use massa_models::test_exports::gen_endorsements_for_denunciation;
 use massa_models::types::{SetOrDelete, SetOrKeep, SetUpdateOrDelete};
 use massa_models::{address::Address, amount::Amount, slot::Slot};
@@ -3722,6 +3723,184 @@ fn send_and_receive_transaction() {
     assert!(events[0]
         .data
         .contains("cannot transfer coins to non-existing smart contract address"));
+}
+
+/// A version 1 key pair whose address is in thread 0
+fn keypair_v1_in_thread_0() -> KeyPair {
+    loop {
+        let keypair = KeyPair::generate(1).unwrap();
+        if Address::from_public_key(&keypair.get_public_key()).get_thread(THREAD_COUNT) == 0 {
+            return keypair;
+        }
+    }
+}
+
+#[test]
+fn public_key_registry() {
+    // On-chain public key registry (see `massa_models::public_key_registry`): the public key
+    // of an account is recorded by the first operation that carries it, the account pays the
+    // storage from coins that the operation does not commit, and from then on an operation
+    // that gives the key by a reference to the registry is executed.
+    let exec_cfg = ExecutionConfig::default();
+    let mut foreign_controllers = ExecutionForeignControllers::new_with_mocks();
+
+    let recipient_address =
+        Address::from_public_key(&KeyPair::generate(0).unwrap().get_public_key());
+    // records its key, then signs by reference
+    let registering_keypair = keypair_v1_in_thread_0();
+    let registering_public_key = registering_keypair.get_public_key();
+    let registering_address = Address::from_public_key(&registering_public_key);
+    // signs by reference and never recorded its key
+    let unregistered_keypair = keypair_v1_in_thread_0();
+    let unregistered_address = Address::from_public_key(&unregistered_keypair.get_public_key());
+    // carries its key in an operation that commits its whole balance
+    let all_in_keypair = keypair_v1_in_thread_0();
+    let all_in_address = Address::from_public_key(&all_in_keypair.get_public_key());
+
+    // every address exists with a balance of 100 (see `final_state_boilerplate`) and an empty
+    // datastore
+    foreign_controllers
+        .ledger_controller
+        .set_expectations(|ledger_controller| {
+            ledger_controller
+                .expect_entry_exists()
+                .returning(move |_| true);
+            ledger_controller
+                .expect_get_data_entry()
+                .returning(move |_, _| None);
+        });
+    let finalized_waitpoint = WaitPoint::new();
+    let finalized_waitpoint_trigger_handle = finalized_waitpoint.get_trigger_handle();
+
+    selector_boilerplate(&mut foreign_controllers.selector_controller);
+    final_state_boilerplate(
+        &mut foreign_controllers.final_state,
+        foreign_controllers.db.clone(),
+        &foreign_controllers.selector_controller,
+        &mut foreign_controllers.ledger_controller,
+        None,
+        None,
+        None,
+        None,
+    );
+    // storage of the registry entry: its base size, its key and the bytes of the public key
+    let registration_cost = exec_cfg
+        .storage_costs_constants
+        .ledger_cost_per_byte
+        .checked_mul_u64(
+            (LEDGER_ENTRY_DATASTORE_BASE_SIZE
+                + PUBLIC_KEY_REGISTRY_DATASTORE_KEY.len()
+                + registering_public_key.to_bytes().len()) as u64,
+        )
+        .unwrap();
+    assert_eq!(registration_cost, Amount::from_str("0.1973").unwrap());
+    let registering_public_key_clone = registering_public_key.clone();
+    foreign_controllers
+        .final_state
+        .write()
+        .expect_finalize()
+        .times(1)
+        .with(
+            predicate::eq(Slot::new(1, 0)),
+            predicate::always(),
+            predicate::always(),
+        )
+        .returning(move |_, changes, _| {
+            let balance_of =
+                |address: &Address| changes.ledger_changes.get_balance_or_else(address, || None);
+            let registry_entry_of = |address: &Address| {
+                changes.ledger_changes.get_data_entry_or_else(
+                    address,
+                    PUBLIC_KEY_REGISTRY_DATASTORE_KEY,
+                    || None,
+                )
+            };
+
+            // The key is recorded as its bytes. The account paid the storage once, and two
+            // transfers of 10 with a fee of 1: the one that carries the key and the one that
+            // gives it by reference.
+            assert_eq!(
+                registry_entry_of(&registering_address),
+                Some(registering_public_key_clone.to_bytes())
+            );
+            assert_eq!(
+                balance_of(&registering_address),
+                Some(
+                    Amount::from_str("100")
+                        .unwrap()
+                        .saturating_sub(registration_cost)
+                        .saturating_sub(Amount::from_str("22").unwrap())
+                )
+            );
+
+            // The operation by reference of an account without a recorded key is not
+            // executed: nothing changes for that account, not even the fee.
+            assert_eq!(registry_entry_of(&unregistered_address), None);
+            assert_eq!(balance_of(&unregistered_address), None);
+
+            // The operation that commits the whole balance is executed as it would be without
+            // the registry: the key is not recorded, as the account cannot pay the storage on
+            // top of it.
+            assert_eq!(registry_entry_of(&all_in_address), None);
+            assert_eq!(balance_of(&all_in_address), Some(Amount::zero()));
+
+            // the recipient got the three executed transfers: 10 + 10 + 99
+            assert_eq!(
+                balance_of(&recipient_address),
+                Some(Amount::from_str("219").unwrap())
+            );
+            finalized_waitpoint_trigger_handle.trigger();
+        });
+    let mut universe = ExecutionTestUniverse::new(foreign_controllers, exec_cfg.clone());
+
+    let transfer = |amount: &str| Operation {
+        fee: Amount::from_str("1").unwrap(),
+        expire_period: 10,
+        op: OperationType::Transaction {
+            recipient_address,
+            amount: Amount::from_str(amount).unwrap(),
+        },
+    };
+    let with_key = |keypair: &KeyPair, amount: &str| {
+        Operation::new_verifiable(
+            transfer(amount),
+            OperationSerializer::new(),
+            keypair,
+            *CHAINID,
+        )
+        .unwrap()
+    };
+    let by_reference = |keypair: &KeyPair, amount: &str| {
+        transfer(amount)
+            .new_verifiable_by_registry_reference(OperationSerializer::new(), keypair, *CHAINID)
+            .unwrap()
+    };
+    let operation_vec = vec![
+        with_key(&registering_keypair, "10"),
+        by_reference(&registering_keypair, "10"),
+        by_reference(&unregistered_keypair, "10"),
+        with_key(&all_in_keypair, "99"),
+    ];
+    // create the block containing the operations
+    universe.storage.store_operations(operation_vec.clone());
+    let block = ExecutionTestUniverse::create_block(
+        &KeyPair::from_str(TEST_SK_1).unwrap(),
+        Slot::new(1, 0),
+        operation_vec,
+        vec![],
+        vec![],
+    );
+    universe.send_and_finalize(&KeyPair::from_str(TEST_SK_1).unwrap(), block, None);
+    finalized_waitpoint.wait();
+
+    // no operation failed: one was not executed at all, the others succeeded
+    let events = universe
+        .module_controller
+        .get_filtered_sc_output_event(EventFilter {
+            is_error: Some(true),
+            ..Default::default()
+        });
+    assert!(events.is_empty(), "unexpected error events: {:?}", events);
 }
 
 #[test]
