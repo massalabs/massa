@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["create_protocol_controller","start_protocol_controller"],"struct":["ProtocolChannels"]};
+window.SIDEBAR_ITEMS = {"constant":["NODE_KEYPAIR_VERSION"],"fn":["create_protocol_controller","start_protocol_controller"],"struct":["ProtocolChannels"]};

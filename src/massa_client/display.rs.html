@@ -217,7 +217,7 @@
 <a href=#217 id=217 data-nosnippet>217</a>
 <a href=#218 id=218 data-nosnippet>218</a><span class="kw">impl </span>Output <span class="kw">for </span>NodeStatus {
 <a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">fn </span>pretty_print(<span class="kw-2">&amp;</span><span class="self">self</span>) {
-<a href=#220 id=220 data-nosnippet>220</a>        <span class="macro">println!</span>(<span class="string">"Node's ID: {}"</span>, Style::Id.style(<span class="self">self</span>.node_id));
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="macro">println!</span>(<span class="string">"Node's ID: {}"</span>, Style::Id.style(<span class="self">self</span>.node_id.clone()));
 <a href=#221 id=221 data-nosnippet>221</a>        <span class="kw">if </span><span class="self">self</span>.node_ip.is_some() {
 <a href=#222 id=222 data-nosnippet>222</a>            <span class="macro">println!</span>(
 <a href=#223 id=223 data-nosnippet>223</a>                <span class="string">"Node's IP: {}"</span>,
@@ -540,11 +540,11 @@
 <a href=#540 id=540 data-nosnippet>540</a>            }
 <a href=#541 id=541 data-nosnippet>541</a>            <span class="macro">println!</span>(
 <a href=#542 id=542 data-nosnippet>542</a>                <span class="string">"Signature: {}"</span>,
-<a href=#543 id=543 data-nosnippet>543</a>                Style::Signature.style(info.operation.signature)
+<a href=#543 id=543 data-nosnippet>543</a>                Style::Signature.style(info.operation.signature.clone())
 <a href=#544 id=544 data-nosnippet>544</a>            );
 <a href=#545 id=545 data-nosnippet>545</a>            <span class="macro">println!</span>(
 <a href=#546 id=546 data-nosnippet>546</a>                <span class="string">"Creator pubkey: {}"</span>,
-<a href=#547 id=547 data-nosnippet>547</a>                Style::Wallet.style(info.operation.content_creator_pub_key)
+<a href=#547 id=547 data-nosnippet>547</a>                Style::Wallet.style(info.operation.content_creator_pub_key.clone())
 <a href=#548 id=548 data-nosnippet>548</a>            );
 <a href=#549 id=549 data-nosnippet>549</a>            <span class="macro">println!</span>(
 <a href=#550 id=550 data-nosnippet>550</a>                <span class="string">"Creator address: {}"</span>,

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["KeyPairFactory"]};
+window.SIDEBAR_ITEMS = {"fn":["accepted_keypair_versions"],"struct":["KeyPairFactory"]};

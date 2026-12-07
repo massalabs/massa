@@ -548,7 +548,7 @@
 <a href=#548 id=548 data-nosnippet>548</a>    socket.set_nonblocking(<span class="bool-val">false</span>)<span class="question-mark">?</span>;
 <a href=#549 id=549 data-nosnippet>549</a>    <span class="prelude-val">Ok</span>(BootstrapClientBinder::new(
 <a href=#550 id=550 data-nosnippet>550</a>        socket,
-<a href=#551 id=551 data-nosnippet>551</a>        <span class="kw-2">*</span>pub_key,
+<a href=#551 id=551 data-nosnippet>551</a>        pub_key.clone(),
 <a href=#552 id=552 data-nosnippet>552</a>        bootstrap_config.into(),
 <a href=#553 id=553 data-nosnippet>553</a>        rw_limit,
 <a href=#554 id=554 data-nosnippet>554</a>    ))
@@ -793,7 +793,7 @@
 <a href=#793 id=793 data-nosnippet>793</a>
 <a href=#794 id=794 data-nosnippet>794</a>    <span class="comment">// we remove the duplicated node ids (if a bootstrap server appears both with its IPv4 and IPv6 address)
 <a href=#795 id=795 data-nosnippet>795</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>unique_node_ids: HashSet&lt;NodeId&gt; = HashSet::new();
-<a href=#796 id=796 data-nosnippet>796</a>    filtered_bootstrap_list.retain(|e| unique_node_ids.insert(e.<span class="number">1</span>));
+<a href=#796 id=796 data-nosnippet>796</a>    filtered_bootstrap_list.retain(|e| unique_node_ids.insert(e.<span class="number">1</span>.clone()));
 <a href=#797 id=797 data-nosnippet>797</a>    <span class="prelude-val">Ok</span>(filtered_bootstrap_list)
 <a href=#798 id=798 data-nosnippet>798</a>}
 <a href=#799 id=799 data-nosnippet>799</a>

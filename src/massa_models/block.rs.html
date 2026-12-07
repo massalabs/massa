@@ -97,8 +97,8 @@
 <a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span><span class="kw-2">mut </span>content_serialized = Vec::new();
 <a href=#98 id=98 data-nosnippet>98</a>        content_serializer.serialize(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">&amp;mut </span>content_serialized)<span class="question-mark">?</span>;
 <a href=#99 id=99 data-nosnippet>99</a>        <span class="prelude-val">Ok</span>(SecureShare {
-<a href=#100 id=100 data-nosnippet>100</a>            signature: <span class="self">self</span>.header.signature,
-<a href=#101 id=101 data-nosnippet>101</a>            content_creator_pub_key: <span class="self">self</span>.header.content_creator_pub_key,
+<a href=#100 id=100 data-nosnippet>100</a>            signature: <span class="self">self</span>.header.signature.clone(),
+<a href=#101 id=101 data-nosnippet>101</a>            content_creator_pub_key: <span class="self">self</span>.header.content_creator_pub_key.clone(),
 <a href=#102 id=102 data-nosnippet>102</a>            content_creator_address: <span class="self">self</span>.header.content_creator_address,
 <a href=#103 id=103 data-nosnippet>103</a>            id: U::new(<span class="kw-2">*</span><span class="self">self</span>.header.id.get_hash()),
 <a href=#104 id=104 data-nosnippet>104</a>            content: <span class="self">self</span>,
@@ -133,8 +133,8 @@
 <a href=#133 id=133 data-nosnippet>133</a>        <span class="prelude-val">Ok</span>((
 <a href=#134 id=134 data-nosnippet>134</a>            rest,
 <a href=#135 id=135 data-nosnippet>135</a>            SecureShare {
-<a href=#136 id=136 data-nosnippet>136</a>                signature: content.header.signature,
-<a href=#137 id=137 data-nosnippet>137</a>                content_creator_pub_key: content.header.content_creator_pub_key,
+<a href=#136 id=136 data-nosnippet>136</a>                signature: content.header.signature.clone(),
+<a href=#137 id=137 data-nosnippet>137</a>                content_creator_pub_key: content.header.content_creator_pub_key.clone(),
 <a href=#138 id=138 data-nosnippet>138</a>                content_creator_address: content.header.content_creator_address,
 <a href=#139 id=139 data-nosnippet>139</a>                id: U::new(<span class="kw-2">*</span>content.header.id.get_hash()),
 <a href=#140 id=140 data-nosnippet>140</a>                content,

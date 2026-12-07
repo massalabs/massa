@@ -640,8 +640,8 @@
 <a href=#640 id=640 data-nosnippet>640</a>        <span class="comment">// Test with batch len == 1 (no // verif)
 <a href=#641 id=641 data-nosnippet>641</a>        </span><span class="kw">let </span>batch_1 = [(
 <a href=#642 id=642 data-nosnippet>642</a>            s_endorsement_1.compute_signed_hash(<span class="kw-2">*</span>CHAINID),
-<a href=#643 id=643 data-nosnippet>643</a>            s_endorsement_1.signature,
-<a href=#644 id=644 data-nosnippet>644</a>            s_endorsement_1.content_creator_pub_key,
+<a href=#643 id=643 data-nosnippet>643</a>            s_endorsement_1.signature.clone(),
+<a href=#644 id=644 data-nosnippet>644</a>            s_endorsement_1.content_creator_pub_key.clone(),
 <a href=#645 id=645 data-nosnippet>645</a>        )];
 <a href=#646 id=646 data-nosnippet>646</a>        verify_signature_batch(<span class="kw-2">&amp;</span>batch_1).unwrap();
 <a href=#647 id=647 data-nosnippet>647</a>

@@ -350,7 +350,7 @@
 <a href=#350 id=350 data-nosnippet>350</a>                <span class="kw">let </span>ids_vec = [keypair1.get_public_key(), keypair2.get_public_key()];
 <a href=#351 id=351 data-nosnippet>351</a>                <span class="kw">let </span>iter = peers.iter().zip(ids_vec.iter());
 <a href=#352 id=352 data-nosnippet>352</a>                <span class="kw">for </span>((peer_id, message_listeners), public_key) <span class="kw">in </span>iter {
-<a href=#353 id=353 data-nosnippet>353</a>                    <span class="macro">assert_eq!</span>(peer_id, <span class="kw-2">&amp;</span>PeerId::from_public_key(<span class="kw-2">*</span>public_key));
+<a href=#353 id=353 data-nosnippet>353</a>                    <span class="macro">assert_eq!</span>(peer_id, <span class="kw-2">&amp;</span>PeerId::from_public_key(public_key.clone()));
 <a href=#354 id=354 data-nosnippet>354</a>                    <span class="macro">assert_eq!</span>(message_listeners.len(), <span class="number">1</span>);
 <a href=#355 id=355 data-nosnippet>355</a>                    <span class="kw">for </span>(addr, transport) <span class="kw">in </span>listeners.iter() {
 <a href=#356 id=356 data-nosnippet>356</a>                        <span class="macro">assert!</span>(message_listeners.contains_key(addr));
