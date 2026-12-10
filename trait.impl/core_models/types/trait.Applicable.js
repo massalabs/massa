@@ -1,0 +1,9 @@
+(function() {
+    var implementors = Object.fromEntries([["core_async_pool",[["impl Applicable&lt;<a class=\"struct\" href=\"core_async_pool/struct.AsyncPoolChanges.html\" title=\"struct core_async_pool::AsyncPoolChanges\">AsyncPoolChanges</a>&gt; for <a class=\"struct\" href=\"core_async_pool/struct.AsyncPoolChanges.html\" title=\"struct core_async_pool::AsyncPoolChanges\">AsyncPoolChanges</a>"]]],["core_ledger_exports",[["impl Applicable&lt;<a class=\"struct\" href=\"core_ledger_exports/struct.LedgerChanges.html\" title=\"struct core_ledger_exports::LedgerChanges\">LedgerChanges</a>&gt; for <a class=\"struct\" href=\"core_ledger_exports/struct.LedgerChanges.html\" title=\"struct core_ledger_exports::LedgerChanges\">LedgerChanges</a>"],["impl Applicable&lt;<a class=\"struct\" href=\"core_ledger_exports/struct.LedgerEntryUpdate.html\" title=\"struct core_ledger_exports::LedgerEntryUpdate\">LedgerEntryUpdate</a>&gt; for <a class=\"struct\" href=\"core_ledger_exports/struct.LedgerEntry.html\" title=\"struct core_ledger_exports::LedgerEntry\">LedgerEntry</a>"],["impl Applicable&lt;<a class=\"struct\" href=\"core_ledger_exports/struct.LedgerEntryUpdate.html\" title=\"struct core_ledger_exports::LedgerEntryUpdate\">LedgerEntryUpdate</a>&gt; for <a class=\"struct\" href=\"core_ledger_exports/struct.LedgerEntryUpdate.html\" title=\"struct core_ledger_exports::LedgerEntryUpdate\">LedgerEntryUpdate</a>"]]],["core_models",[]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":57,"fragment_lengths":[344,1019,19]}

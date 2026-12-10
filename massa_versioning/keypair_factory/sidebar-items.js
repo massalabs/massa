@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["accepted_keypair_versions"],"struct":["KeyPairFactory"]};

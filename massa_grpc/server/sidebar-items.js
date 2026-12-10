@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["check_mtls_requires_tls","generate_self_signed_certificates","massa_service_status","serve"],"struct":["MassaPrivateGrpc","MassaPublicGrpc","StopHandle"]};

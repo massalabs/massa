@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `massa-node/src/main.rs`."><title>main.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-e56847b5.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="massa_node" data-themes="" data-resource-suffix="" data-rustdoc-version="1.91.1 (ed61e7d7e 2025-11-07)" data-channel="1.91.1" data-search-js="search-e256b49e.js" data-stringdex-js="stringdex-c3e638e9.js" data-settings-js="settings-c38705f0.js" ><script src="../../static.files/storage-e2aeef58.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-6dc2a7f3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-263c88ec.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content"><div class="main-heading"><h1><div class="sub-heading">massa_node/</div>main.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// Copyright (c) 2022 MASSA LABS &lt;info@massa.net&gt;
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `node/src/main.rs`."><title>main.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-e56847b5.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="massa_node" data-themes="" data-resource-suffix="" data-rustdoc-version="1.91.1 (ed61e7d7e 2025-11-07)" data-channel="1.91.1" data-search-js="search-e256b49e.js" data-stringdex-js="stringdex-c3e638e9.js" data-settings-js="settings-c38705f0.js" ><script src="../../static.files/storage-e2aeef58.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-6dc2a7f3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-263c88ec.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content"><div class="main-heading"><h1><div class="sub-heading">massa_node/</div>main.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// Copyright (c) 2022 MASSA LABS &lt;info@massa.net&gt;
 <a href=#2 id=2 data-nosnippet>2</a>
 <a href=#3 id=3 data-nosnippet>3</a></span><span class="attr">#![doc = <span class="macro">include_str!</span>(<span class="string">"../../README.md"</span>)]
 <a href=#4 id=4 data-nosnippet>4</a>#![warn(missing_docs)]
@@ -7,62 +7,62 @@
 <a href=#7 id=7 data-nosnippet>7</a>#[cfg(unix)]
 <a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">mod </span>jemalloc_init;
 <a href=#9 id=9 data-nosnippet>9</a>
-<a href=#10 id=10 data-nosnippet>10</a><span class="kw">extern crate </span>massa_logging;
+<a href=#10 id=10 data-nosnippet>10</a><span class="kw">extern crate </span>core_logging;
 <a href=#11 id=11 data-nosnippet>11</a>
 <a href=#12 id=12 data-nosnippet>12</a><span class="attr">#[cfg(feature = <span class="string">"op_spammer"</span>)]
 <a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">use </span><span class="kw">crate</span>::operation_injector::start_operation_injector;
 <a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::settings::SETTINGS;
-<a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span><span class="kw">crate</span>::survey::MassaSurvey;
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span><span class="kw">crate</span>::survey::CoreSurvey;
 <a href=#16 id=16 data-nosnippet>16</a>
 <a href=#17 id=17 data-nosnippet>17</a><span class="kw">use </span>cfg_if::cfg_if;
 <a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>clap::{crate_version, Parser};
-<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span>crossbeam_channel::TryRecvError;
-<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>dialoguer::Password;
-<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>massa_api::{ApiServer, ApiV2, Private, Public, RpcServer, StopHandle, API};
-<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use </span>massa_api_exports::config::APIConfig;
-<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span>massa_async_pool::AsyncPoolConfig;
-<a href=#24 id=24 data-nosnippet>24</a><span class="kw">use </span>massa_bootstrap::BootstrapError;
-<a href=#25 id=25 data-nosnippet>25</a><span class="kw">use </span>massa_bootstrap::{
-<a href=#26 id=26 data-nosnippet>26</a>    get_state, start_bootstrap_server, BootstrapConfig, BootstrapManager, BootstrapTcpListener,
-<a href=#27 id=27 data-nosnippet>27</a>    DefaultConnector,
-<a href=#28 id=28 data-nosnippet>28</a>};
-<a href=#29 id=29 data-nosnippet>29</a><span class="kw">use </span>massa_channel::receiver::MassaReceiver;
-<a href=#30 id=30 data-nosnippet>30</a><span class="kw">use </span>massa_channel::MassaChannel;
-<a href=#31 id=31 data-nosnippet>31</a><span class="kw">use </span>massa_consensus_exports::events::ConsensusEvent;
-<a href=#32 id=32 data-nosnippet>32</a><span class="kw">use </span>massa_consensus_exports::{
-<a href=#33 id=33 data-nosnippet>33</a>    ConsensusBroadcasts, ConsensusChannels, ConsensusConfig, ConsensusManager,
-<a href=#34 id=34 data-nosnippet>34</a>};
-<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>massa_consensus_worker::start_consensus_worker;
-<a href=#36 id=36 data-nosnippet>36</a><span class="kw">use </span>massa_db_exports::{MassaDBConfig, MassaDBController};
-<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span>massa_db_worker::MassaDB;
-<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>massa_deferred_calls::config::DeferredCallsConfig;
-<a href=#39 id=39 data-nosnippet>39</a><span class="kw">use </span>massa_executed_ops::{ExecutedDenunciationsConfig, ExecutedOpsConfig};
-<a href=#40 id=40 data-nosnippet>40</a><span class="kw">use </span>massa_execution_exports::{
-<a href=#41 id=41 data-nosnippet>41</a>    CondomLimits, ExecutionChannels, ExecutionConfig, ExecutionManager, GasCosts,
-<a href=#42 id=42 data-nosnippet>42</a>    StorageCostsConstants,
-<a href=#43 id=43 data-nosnippet>43</a>};
-<a href=#44 id=44 data-nosnippet>44</a><span class="kw">use </span>massa_execution_worker::start_execution_worker;
-<a href=#45 id=45 data-nosnippet>45</a><span class="attr">#[cfg(all(
-<a href=#46 id=46 data-nosnippet>46</a>    feature = <span class="string">"dump-block"</span>,
-<a href=#47 id=47 data-nosnippet>47</a>    feature = <span class="string">"file_storage_backend"</span>,
-<a href=#48 id=48 data-nosnippet>48</a>    not(feature = <span class="string">"db_storage_backend"</span>)
-<a href=#49 id=49 data-nosnippet>49</a>))]
-<a href=#50 id=50 data-nosnippet>50</a></span><span class="kw">use </span>massa_execution_worker::storage_backend::FileStorageBackend;
-<a href=#51 id=51 data-nosnippet>51</a><span class="attr">#[cfg(all(feature = <span class="string">"dump-block"</span>, feature = <span class="string">"db_storage_backend"</span>))]
-<a href=#52 id=52 data-nosnippet>52</a></span><span class="kw">use </span>massa_execution_worker::storage_backend::RocksDBStorageBackend;
+<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span>core_api::{ApiServer, ApiV2, Private, Public, RpcServer, StopHandle, API};
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>core_api_exports::config::APIConfig;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>core_async_pool::AsyncPoolConfig;
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use </span>core_bootstrap::BootstrapError;
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span>core_bootstrap::{
+<a href=#24 id=24 data-nosnippet>24</a>    get_state, start_bootstrap_server, BootstrapConfig, BootstrapManager, BootstrapTcpListener,
+<a href=#25 id=25 data-nosnippet>25</a>    DefaultConnector,
+<a href=#26 id=26 data-nosnippet>26</a>};
+<a href=#27 id=27 data-nosnippet>27</a><span class="kw">use </span>core_channel::receiver::CoreReceiver;
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">use </span>core_channel::CoreChannel;
+<a href=#29 id=29 data-nosnippet>29</a><span class="kw">use </span>core_consensus_exports::events::ConsensusEvent;
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">use </span>core_consensus_exports::{
+<a href=#31 id=31 data-nosnippet>31</a>    ConsensusBroadcasts, ConsensusChannels, ConsensusConfig, ConsensusManager,
+<a href=#32 id=32 data-nosnippet>32</a>};
+<a href=#33 id=33 data-nosnippet>33</a><span class="kw">use </span>core_consensus_worker::start_consensus_worker;
+<a href=#34 id=34 data-nosnippet>34</a><span class="kw">use </span>core_db_exports::{CoreDBConfig, CoreDBController};
+<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>core_db_worker::CoreDB;
+<a href=#36 id=36 data-nosnippet>36</a><span class="kw">use </span>core_deferred_calls::config::DeferredCallsConfig;
+<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span>core_executed_ops::{ExecutedDenunciationsConfig, ExecutedOpsConfig};
+<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>core_execution_exports::{
+<a href=#39 id=39 data-nosnippet>39</a>    CondomLimits, ExecutionChannels, ExecutionConfig, ExecutionManager, GasCosts,
+<a href=#40 id=40 data-nosnippet>40</a>    StorageCostsConstants,
+<a href=#41 id=41 data-nosnippet>41</a>};
+<a href=#42 id=42 data-nosnippet>42</a><span class="kw">use </span>core_execution_worker::start_execution_worker;
+<a href=#43 id=43 data-nosnippet>43</a><span class="attr">#[cfg(all(
+<a href=#44 id=44 data-nosnippet>44</a>    feature = <span class="string">"dump-block"</span>,
+<a href=#45 id=45 data-nosnippet>45</a>    feature = <span class="string">"file_storage_backend"</span>,
+<a href=#46 id=46 data-nosnippet>46</a>    not(feature = <span class="string">"db_storage_backend"</span>)
+<a href=#47 id=47 data-nosnippet>47</a>))]
+<a href=#48 id=48 data-nosnippet>48</a></span><span class="kw">use </span>core_execution_worker::storage_backend::FileStorageBackend;
+<a href=#49 id=49 data-nosnippet>49</a><span class="attr">#[cfg(all(feature = <span class="string">"dump-block"</span>, feature = <span class="string">"db_storage_backend"</span>))]
+<a href=#50 id=50 data-nosnippet>50</a></span><span class="kw">use </span>core_execution_worker::storage_backend::RocksDBStorageBackend;
+<a href=#51 id=51 data-nosnippet>51</a><span class="kw">use </span>crossbeam_channel::TryRecvError;
+<a href=#52 id=52 data-nosnippet>52</a><span class="kw">use </span>dialoguer::Password;
 <a href=#53 id=53 data-nosnippet>53</a>
-<a href=#54 id=54 data-nosnippet>54</a><span class="kw">use </span>massa_factory_exports::{FactoryChannels, FactoryConfig, FactoryManager};
-<a href=#55 id=55 data-nosnippet>55</a><span class="kw">use </span>massa_factory_worker::start_factory;
-<a href=#56 id=56 data-nosnippet>56</a><span class="kw">use </span>massa_final_state::{FinalState, FinalStateConfig, FinalStateController};
-<a href=#57 id=57 data-nosnippet>57</a><span class="kw">use </span>massa_grpc::config::{GrpcConfig, ServiceName};
-<a href=#58 id=58 data-nosnippet>58</a><span class="kw">use </span>massa_grpc::server::{MassaPrivateGrpc, MassaPublicGrpc};
-<a href=#59 id=59 data-nosnippet>59</a><span class="kw">use </span>massa_ledger_exports::LedgerConfig;
-<a href=#60 id=60 data-nosnippet>60</a><span class="kw">use </span>massa_ledger_worker::FinalLedger;
-<a href=#61 id=61 data-nosnippet>61</a><span class="kw">use </span>massa_logging::massa_trace;
-<a href=#62 id=62 data-nosnippet>62</a><span class="kw">use </span>massa_metrics::{MassaMetrics, MetricsStopper};
-<a href=#63 id=63 data-nosnippet>63</a><span class="kw">use </span>massa_models::address::Address;
-<a href=#64 id=64 data-nosnippet>64</a><span class="kw">use </span>massa_models::amount::Amount;
-<a href=#65 id=65 data-nosnippet>65</a><span class="kw">use </span>massa_models::config::constants::{
+<a href=#54 id=54 data-nosnippet>54</a><span class="kw">use </span>core_factory_exports::{FactoryChannels, FactoryConfig, FactoryManager};
+<a href=#55 id=55 data-nosnippet>55</a><span class="kw">use </span>core_factory_worker::start_factory;
+<a href=#56 id=56 data-nosnippet>56</a><span class="kw">use </span>core_final_state::{FinalState, FinalStateConfig, FinalStateController};
+<a href=#57 id=57 data-nosnippet>57</a><span class="kw">use </span>core_grpc::config::{GrpcConfig, ServiceName};
+<a href=#58 id=58 data-nosnippet>58</a><span class="kw">use </span>core_grpc::server::{CorePrivateGrpc, CorePublicGrpc};
+<a href=#59 id=59 data-nosnippet>59</a><span class="kw">use </span>core_ledger_exports::LedgerConfig;
+<a href=#60 id=60 data-nosnippet>60</a><span class="kw">use </span>core_ledger_worker::FinalLedger;
+<a href=#61 id=61 data-nosnippet>61</a><span class="kw">use </span>core_logging::core_trace;
+<a href=#62 id=62 data-nosnippet>62</a><span class="kw">use </span>core_metrics::{CoreMetrics, MetricsStopper};
+<a href=#63 id=63 data-nosnippet>63</a><span class="kw">use </span>core_models::address::Address;
+<a href=#64 id=64 data-nosnippet>64</a><span class="kw">use </span>core_models::amount::Amount;
+<a href=#65 id=65 data-nosnippet>65</a><span class="kw">use </span>core_models::config::constants::{
 <a href=#66 id=66 data-nosnippet>66</a>    ASYNC_MSG_CST_GAS_COST, BLOCK_REWARD, BOOTSTRAP_RANDOMNESS_SIZE_BYTES, CHANNEL_SIZE,
 <a href=#67 id=67 data-nosnippet>67</a>    CONSENSUS_BOOTSTRAP_PART_SIZE, DEFERRED_CALL_MAX_FUTURE_SLOTS, DELTA_F0,
 <a href=#68 id=68 data-nosnippet>68</a>    DENUNCIATION_EXPIRE_PERIODS, ENDORSEMENT_COUNT, END_TIMESTAMP, GENESIS_KEY, GENESIS_TIMESTAMP,
@@ -90,7 +90,7 @@
 <a href=#90 id=90 data-nosnippet>90</a>    ROLL_COUNT_TO_SLASH_ON_DENUNCIATION, ROLL_PRICE, SELECTOR_DRAW_CACHE_SIZE, T0, THREAD_COUNT,
 <a href=#91 id=91 data-nosnippet>91</a>    VERSION,
 <a href=#92 id=92 data-nosnippet>92</a>};
-<a href=#93 id=93 data-nosnippet>93</a><span class="kw">use </span>massa_models::config::{
+<a href=#93 id=93 data-nosnippet>93</a><span class="kw">use </span>core_models::config::{
 <a href=#94 id=94 data-nosnippet>94</a>    bootstrap_batch_allocation_budget, handle_disclaimer, BASE_OPERATION_GAS_COST, CHAINID,
 <a href=#95 id=95 data-nosnippet>95</a>    DEFERRED_CALL_BASE_FEE_MAX_CHANGE_DENOMINATOR, DEFERRED_CALL_CST_GAS_COST,
 <a href=#96 id=96 data-nosnippet>96</a>    DEFERRED_CALL_GLOBAL_OVERBOOKING_PENALTY, DEFERRED_CALL_MAX_ASYNC_GAS,
@@ -106,21 +106,21 @@
 <a href=#106 id=106 data-nosnippet>106</a>    MAX_RUNTIME_MODULE_PASSIVE_ELEMENT, MAX_RUNTIME_MODULE_SIGNATURE_LEN, MAX_RUNTIME_MODULE_TABLE,
 <a href=#107 id=107 data-nosnippet>107</a>    MAX_RUNTIME_MODULE_TABLE_ELEMENTS, MAX_RUNTIME_MODULE_TABLE_INITIALIZER,
 <a href=#108 id=108 data-nosnippet>108</a>};
-<a href=#109 id=109 data-nosnippet>109</a><span class="kw">use </span>massa_models::slot::Slot;
-<a href=#110 id=110 data-nosnippet>110</a><span class="kw">use </span>massa_models::timeslots::get_block_slot_timestamp;
-<a href=#111 id=111 data-nosnippet>111</a><span class="kw">use </span>massa_pool_exports::{PoolBroadcasts, PoolChannels, PoolConfig, PoolManager};
-<a href=#112 id=112 data-nosnippet>112</a><span class="kw">use </span>massa_pool_worker::start_pool_controller;
-<a href=#113 id=113 data-nosnippet>113</a><span class="kw">use </span>massa_pos_exports::{PoSConfig, SelectorConfig, SelectorManager};
-<a href=#114 id=114 data-nosnippet>114</a><span class="kw">use </span>massa_pos_worker::start_selector_worker;
-<a href=#115 id=115 data-nosnippet>115</a><span class="kw">use </span>massa_protocol_exports::{ProtocolConfig, ProtocolManager, TransportType};
-<a href=#116 id=116 data-nosnippet>116</a><span class="kw">use </span>massa_protocol_worker::{create_protocol_controller, start_protocol_controller};
-<a href=#117 id=117 data-nosnippet>117</a><span class="kw">use </span>massa_signature::KeyPair;
-<a href=#118 id=118 data-nosnippet>118</a><span class="kw">use </span>massa_storage::Storage;
-<a href=#119 id=119 data-nosnippet>119</a><span class="kw">use </span>massa_time::MassaTime;
-<a href=#120 id=120 data-nosnippet>120</a><span class="kw">use </span>massa_versioning::keypair_factory::KeyPairFactory;
-<a href=#121 id=121 data-nosnippet>121</a><span class="kw">use </span>massa_versioning::mips::get_mip_list;
-<a href=#122 id=122 data-nosnippet>122</a><span class="kw">use </span>massa_versioning::versioning::{MipStatsConfig, MipStore};
-<a href=#123 id=123 data-nosnippet>123</a><span class="kw">use </span>massa_wallet::Wallet;
+<a href=#109 id=109 data-nosnippet>109</a><span class="kw">use </span>core_models::slot::Slot;
+<a href=#110 id=110 data-nosnippet>110</a><span class="kw">use </span>core_models::timeslots::get_block_slot_timestamp;
+<a href=#111 id=111 data-nosnippet>111</a><span class="kw">use </span>core_pool_exports::{PoolBroadcasts, PoolChannels, PoolConfig, PoolManager};
+<a href=#112 id=112 data-nosnippet>112</a><span class="kw">use </span>core_pool_worker::start_pool_controller;
+<a href=#113 id=113 data-nosnippet>113</a><span class="kw">use </span>core_pos_exports::{PoSConfig, SelectorConfig, SelectorManager};
+<a href=#114 id=114 data-nosnippet>114</a><span class="kw">use </span>core_pos_worker::start_selector_worker;
+<a href=#115 id=115 data-nosnippet>115</a><span class="kw">use </span>core_protocol_exports::{ProtocolConfig, ProtocolManager, TransportType};
+<a href=#116 id=116 data-nosnippet>116</a><span class="kw">use </span>core_protocol_worker::{create_protocol_controller, start_protocol_controller};
+<a href=#117 id=117 data-nosnippet>117</a><span class="kw">use </span>core_signature::KeyPair;
+<a href=#118 id=118 data-nosnippet>118</a><span class="kw">use </span>core_storage::Storage;
+<a href=#119 id=119 data-nosnippet>119</a><span class="kw">use </span>core_time::CoreTime;
+<a href=#120 id=120 data-nosnippet>120</a><span class="kw">use </span>core_versioning::keypair_factory::KeyPairFactory;
+<a href=#121 id=121 data-nosnippet>121</a><span class="kw">use </span>core_versioning::mips::get_mip_list;
+<a href=#122 id=122 data-nosnippet>122</a><span class="kw">use </span>core_versioning::versioning::{MipStatsConfig, MipStore};
+<a href=#123 id=123 data-nosnippet>123</a><span class="kw">use </span>core_wallet::Wallet;
 <a href=#124 id=124 data-nosnippet>124</a><span class="kw">use </span>num::rational::Ratio;
 <a href=#125 id=125 data-nosnippet>125</a><span class="kw">use </span>parking_lot::RwLock;
 <a href=#126 id=126 data-nosnippet>126</a><span class="kw">use </span>settings::GrpcSettings;
@@ -131,9 +131,9 @@
 <a href=#131 id=131 data-nosnippet>131</a><span class="kw">use </span>std::time::Duration;
 <a href=#132 id=132 data-nosnippet>132</a><span class="kw">use </span>std::{path::Path, process, sync::Arc};
 <a href=#133 id=133 data-nosnippet>133</a>
-<a href=#134 id=134 data-nosnippet>134</a><span class="kw">use </span>massa_event_cache::config::EventCacheConfig;
-<a href=#135 id=135 data-nosnippet>135</a><span class="kw">use </span>massa_event_cache::worker::{start_event_cache_writer_worker, EventCacheManager};
-<a href=#136 id=136 data-nosnippet>136</a><span class="kw">use </span>survey::MassaSurveyStopper;
+<a href=#134 id=134 data-nosnippet>134</a><span class="kw">use </span>core_event_cache::config::EventCacheConfig;
+<a href=#135 id=135 data-nosnippet>135</a><span class="kw">use </span>core_event_cache::worker::{start_event_cache_writer_worker, EventCacheManager};
+<a href=#136 id=136 data-nosnippet>136</a><span class="kw">use </span>survey::CoreSurveyStopper;
 <a href=#137 id=137 data-nosnippet>137</a><span class="kw">use </span>tokio::sync::broadcast;
 <a href=#138 id=138 data-nosnippet>138</a><span class="kw">use </span>tracing::{debug, error, info, warn};
 <a href=#139 id=139 data-nosnippet>139</a><span class="kw">use </span>tracing_subscriber::filter::{filter_fn, LevelFilter};
@@ -148,7 +148,7 @@
 <a href=#148 id=148 data-nosnippet>148</a>    node_wallet: Arc&lt;RwLock&lt;Wallet&gt;&gt;,
 <a href=#149 id=149 data-nosnippet>149</a>    sig_int_toggled: Arc&lt;(Mutex&lt;bool&gt;, Condvar)&gt;,
 <a href=#150 id=150 data-nosnippet>150</a>) -&gt; (
-<a href=#151 id=151 data-nosnippet>151</a>    MassaReceiver&lt;ConsensusEvent&gt;,
+<a href=#151 id=151 data-nosnippet>151</a>    CoreReceiver&lt;ConsensusEvent&gt;,
 <a href=#152 id=152 data-nosnippet>152</a>    <span class="prelude-ty">Option</span>&lt;BootstrapManager&gt;,
 <a href=#153 id=153 data-nosnippet>153</a>    Box&lt;<span class="kw">dyn </span>ConsensusManager&gt;,
 <a href=#154 id=154 data-nosnippet>154</a>    Box&lt;<span class="kw">dyn </span>ExecutionManager&gt;,
@@ -160,12 +160,12 @@
 <a href=#160 id=160 data-nosnippet>160</a>    StopHandle,
 <a href=#161 id=161 data-nosnippet>161</a>    StopHandle,
 <a href=#162 id=162 data-nosnippet>162</a>    StopHandle,
-<a href=#163 id=163 data-nosnippet>163</a>    <span class="prelude-ty">Option</span>&lt;massa_grpc::server::StopHandle&gt;,
-<a href=#164 id=164 data-nosnippet>164</a>    <span class="prelude-ty">Option</span>&lt;massa_grpc::server::StopHandle&gt;,
+<a href=#163 id=163 data-nosnippet>163</a>    <span class="prelude-ty">Option</span>&lt;core_grpc::server::StopHandle&gt;,
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="prelude-ty">Option</span>&lt;core_grpc::server::StopHandle&gt;,
 <a href=#165 id=165 data-nosnippet>165</a>    MetricsStopper,
-<a href=#166 id=166 data-nosnippet>166</a>    MassaSurveyStopper,
+<a href=#166 id=166 data-nosnippet>166</a>    CoreSurveyStopper,
 <a href=#167 id=167 data-nosnippet>167</a>) {
-<a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>now = MassaTime::now();
+<a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>now = CoreTime::now();
 <a href=#169 id=169 data-nosnippet>169</a>
 <a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(end) = <span class="kw-2">*</span>END_TIMESTAMP {
 <a href=#171 id=171 data-nosnippet>171</a>        <span class="kw">if </span>now &gt; end {
@@ -246,7 +246,7 @@
 <a href=#246 id=246 data-nosnippet>246</a>    };
 <a href=#247 id=247 data-nosnippet>247</a>
 <a href=#248 id=248 data-nosnippet>248</a>    <span class="comment">// Start massa metrics
-<a href=#249 id=249 data-nosnippet>249</a>    </span><span class="kw">let </span>(massa_metrics, metrics_stopper) = MassaMetrics::new(
+<a href=#249 id=249 data-nosnippet>249</a>    </span><span class="kw">let </span>(core_metrics, metrics_stopper) = CoreMetrics::new(
 <a href=#250 id=250 data-nosnippet>250</a>        SETTINGS.metrics.enabled,
 <a href=#251 id=251 data-nosnippet>251</a>        SETTINGS.metrics.bind,
 <a href=#252 id=252 data-nosnippet>252</a>        THREAD_COUNT,
@@ -268,7 +268,7 @@
 <a href=#268 id=268 data-nosnippet>268</a>        }
 <a href=#269 id=269 data-nosnippet>269</a>    }
 <a href=#270 id=270 data-nosnippet>270</a>
-<a href=#271 id=271 data-nosnippet>271</a>    <span class="kw">let </span>db_config = MassaDBConfig {
+<a href=#271 id=271 data-nosnippet>271</a>    <span class="kw">let </span>db_config = CoreDBConfig {
 <a href=#272 id=272 data-nosnippet>272</a>        path: SETTINGS.ledger.disk_ledger_path.clone(),
 <a href=#273 id=273 data-nosnippet>273</a>        max_history_length: SETTINGS.ledger.final_history_length,
 <a href=#274 id=274 data-nosnippet>274</a>        max_final_state_elements_size: MAX_BOOTSTRAP_FINAL_STATE_PARTS_SIZE.try_into().unwrap(),
@@ -278,7 +278,7 @@
 <a href=#278 id=278 data-nosnippet>278</a>        enable_metrics: SETTINGS.metrics.enabled,
 <a href=#279 id=279 data-nosnippet>279</a>    };
 <a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">let </span>db = Arc::new(RwLock::new(
-<a href=#281 id=281 data-nosnippet>281</a>        Box::new(MassaDB::new(db_config)) <span class="kw">as </span>Box&lt;<span class="kw">dyn </span>MassaDBController + <span class="lifetime">'static</span>&gt;
+<a href=#281 id=281 data-nosnippet>281</a>        Box::new(CoreDB::new(db_config)) <span class="kw">as </span>Box&lt;<span class="kw">dyn </span>CoreDBController + <span class="lifetime">'static</span>&gt;
 <a href=#282 id=282 data-nosnippet>282</a>    ));
 <a href=#283 id=283 data-nosnippet>283</a>
 <a href=#284 id=284 data-nosnippet>284</a>    <span class="comment">// Create final ledger
@@ -429,7 +429,7 @@
 <a href=#429 id=429 data-nosnippet>429</a>        <span class="kw-2">*</span>END_TIMESTAMP,
 <a href=#430 id=430 data-nosnippet>430</a>        args.restart_from_snapshot_at_period,
 <a href=#431 id=431 data-nosnippet>431</a>        sig_int_toggled.clone(),
-<a href=#432 id=432 data-nosnippet>432</a>        massa_metrics.clone(),
+<a href=#432 id=432 data-nosnippet>432</a>        core_metrics.clone(),
 <a href=#433 id=433 data-nosnippet>433</a>    ) {
 <a href=#434 id=434 data-nosnippet>434</a>        <span class="prelude-val">Ok</span>(vals) =&gt; vals,
 <a href=#435 id=435 data-nosnippet>435</a>        <span class="prelude-val">Err</span>(BootstrapError::Interrupted(msg)) =&gt; {
@@ -459,7 +459,7 @@
 <a href=#459 id=459 data-nosnippet>459</a>    // `FinalState::new_derived_from_snapshot` when restarting from a local snapshot.
 <a href=#460 id=460 data-nosnippet>460</a>    </span><span class="kw">if </span>final_state.read().get_last_slot_before_downtime().is_some() {
 <a href=#461 id=461 data-nosnippet>461</a>        <span class="comment">// If we are before a network restart, print the hash to make it easier to debug bootstrapping issues
-<a href=#462 id=462 data-nosnippet>462</a>        </span><span class="kw">let </span>now = MassaTime::now();
+<a href=#462 id=462 data-nosnippet>462</a>        </span><span class="kw">let </span>now = CoreTime::now();
 <a href=#463 id=463 data-nosnippet>463</a>        <span class="kw">let </span>last_start_slot = Slot::new(
 <a href=#464 id=464 data-nosnippet>464</a>            final_state.read().get_last_start_period(),
 <a href=#465 id=465 data-nosnippet>465</a>            THREAD_COUNT.saturating_sub(<span class="number">1</span>),
@@ -645,7 +645,7 @@
 <a href=#645 id=645 data-nosnippet>645</a>        mip_store.clone(),
 <a href=#646 id=646 data-nosnippet>646</a>        execution_channels.clone(),
 <a href=#647 id=647 data-nosnippet>647</a>        node_wallet.clone(),
-<a href=#648 id=648 data-nosnippet>648</a>        massa_metrics.clone(),
+<a href=#648 id=648 data-nosnippet>648</a>        core_metrics.clone(),
 <a href=#649 id=649 data-nosnippet>649</a>        event_cache_controller,
 <a href=#650 id=650 data-nosnippet>650</a>        <span class="attr">#[cfg(feature = <span class="string">"dump-block"</span>)]
 <a href=#651 id=651 data-nosnippet>651</a>        </span>block_storage_backend.clone(),
@@ -867,7 +867,7 @@
 <a href=#867 id=867 data-nosnippet>867</a>    }
 <a href=#868 id=868 data-nosnippet>868</a>
 <a href=#869 id=869 data-nosnippet>869</a>    <span class="kw">let </span>(consensus_event_sender, consensus_event_receiver) =
-<a href=#870 id=870 data-nosnippet>870</a>        MassaChannel::new(<span class="string">"consensus_event"</span>.to_string(), <span class="prelude-val">Some</span>(CHANNEL_SIZE));
+<a href=#870 id=870 data-nosnippet>870</a>        CoreChannel::new(<span class="string">"consensus_event"</span>.to_string(), <span class="prelude-val">Some</span>(CHANNEL_SIZE));
 <a href=#871 id=871 data-nosnippet>871</a>    <span class="kw">let </span>consensus_channels = ConsensusChannels {
 <a href=#872 id=872 data-nosnippet>872</a>        execution_controller: execution_controller.clone(),
 <a href=#873 id=873 data-nosnippet>873</a>        selector_controller: selector_controller.clone(),
@@ -892,7 +892,7 @@
 <a href=#892 id=892 data-nosnippet>892</a>        consensus_channels.clone(),
 <a href=#893 id=893 data-nosnippet>893</a>        bootstrap_state.graph,
 <a href=#894 id=894 data-nosnippet>894</a>        shared_storage.clone(),
-<a href=#895 id=895 data-nosnippet>895</a>        massa_metrics.clone(),
+<a href=#895 id=895 data-nosnippet>895</a>        core_metrics.clone(),
 <a href=#896 id=896 data-nosnippet>896</a>    );
 <a href=#897 id=897 data-nosnippet>897</a>
 <a href=#898 id=898 data-nosnippet>898</a>    <span class="kw">let </span>(protocol_manager, keypair, node_id) = start_protocol_controller(
@@ -904,7 +904,7 @@
 <a href=#904 id=904 data-nosnippet>904</a>        shared_storage.clone(),
 <a href=#905 id=905 data-nosnippet>905</a>        protocol_channels,
 <a href=#906 id=906 data-nosnippet>906</a>        mip_store.clone(),
-<a href=#907 id=907 data-nosnippet>907</a>        massa_metrics.clone(),
+<a href=#907 id=907 data-nosnippet>907</a>        core_metrics.clone(),
 <a href=#908 id=908 data-nosnippet>908</a>    )
 <a href=#909 id=909 data-nosnippet>909</a>    .expect(<span class="string">"could not start protocol controller"</span>);
 <a href=#910 id=910 data-nosnippet>910</a>
@@ -960,7 +960,7 @@
 <a href=#960 id=960 data-nosnippet>960</a>            bootstrap_config,
 <a href=#961 id=961 data-nosnippet>961</a>            keypair.clone(),
 <a href=#962 id=962 data-nosnippet>962</a>            <span class="kw-2">*</span>VERSION,
-<a href=#963 id=963 data-nosnippet>963</a>            massa_metrics.clone(),
+<a href=#963 id=963 data-nosnippet>963</a>            core_metrics.clone(),
 <a href=#964 id=964 data-nosnippet>964</a>        )
 <a href=#965 id=965 data-nosnippet>965</a>        .expect(<span class="string">"Could not start bootstrap server"</span>)
 <a href=#966 id=966 data-nosnippet>966</a>    });
@@ -1048,7 +1048,7 @@
 <a href=#1048 id=1048 data-nosnippet>1048</a>            SETTINGS.execution.query_state_deadline_ms,
 <a href=#1049 id=1049 data-nosnippet>1049</a>        );
 <a href=#1050 id=1050 data-nosnippet>1050</a>
-<a href=#1051 id=1051 data-nosnippet>1051</a>        <span class="kw">let </span>grpc_public_api = MassaPublicGrpc {
+<a href=#1051 id=1051 data-nosnippet>1051</a>        <span class="kw">let </span>grpc_public_api = CorePublicGrpc {
 <a href=#1052 id=1052 data-nosnippet>1052</a>            consensus_controller: consensus_controller.clone(),
 <a href=#1053 id=1053 data-nosnippet>1053</a>            consensus_broadcasts: consensus_channels.broadcasts.clone(),
 <a href=#1054 id=1054 data-nosnippet>1054</a>            execution_controller: execution_controller.clone(),
@@ -1060,7 +1060,7 @@
 <a href=#1060 id=1060 data-nosnippet>1060</a>            storage: shared_storage.clone(),
 <a href=#1061 id=1061 data-nosnippet>1061</a>            grpc_config: grpc_public_config.clone(),
 <a href=#1062 id=1062 data-nosnippet>1062</a>            protocol_config: protocol_config.clone(),
-<a href=#1063 id=1063 data-nosnippet>1063</a>            node_id: node_id.clone(),
+<a href=#1063 id=1063 data-nosnippet>1063</a>            node_id,
 <a href=#1064 id=1064 data-nosnippet>1064</a>            version: <span class="kw-2">*</span>VERSION,
 <a href=#1065 id=1065 data-nosnippet>1065</a>            keypair_factory: KeyPairFactory {
 <a href=#1066 id=1066 data-nosnippet>1066</a>                mip_store: mip_store.clone(),
@@ -1096,14 +1096,14 @@
 <a href=#1096 id=1096 data-nosnippet>1096</a>            .as_ref()
 <a href=#1097 id=1097 data-nosnippet>1097</a>            .map(|manager| manager.white_black_list.clone());
 <a href=#1098 id=1098 data-nosnippet>1098</a>
-<a href=#1099 id=1099 data-nosnippet>1099</a>        <span class="kw">let </span>grpc_private_api = MassaPrivateGrpc {
+<a href=#1099 id=1099 data-nosnippet>1099</a>        <span class="kw">let </span>grpc_private_api = CorePrivateGrpc {
 <a href=#1100 id=1100 data-nosnippet>1100</a>            consensus_controller: consensus_controller.clone(),
 <a href=#1101 id=1101 data-nosnippet>1101</a>            execution_controller: execution_controller.clone(),
 <a href=#1102 id=1102 data-nosnippet>1102</a>            pool_controller: pool_controller.clone(),
 <a href=#1103 id=1103 data-nosnippet>1103</a>            protocol_controller: protocol_controller.clone(),
 <a href=#1104 id=1104 data-nosnippet>1104</a>            grpc_config: grpc_private_config.clone(),
 <a href=#1105 id=1105 data-nosnippet>1105</a>            protocol_config: protocol_config.clone(),
-<a href=#1106 id=1106 data-nosnippet>1106</a>            node_id: node_id.clone(),
+<a href=#1106 id=1106 data-nosnippet>1106</a>            node_id,
 <a href=#1107 id=1107 data-nosnippet>1107</a>            mip_store: mip_store.clone(),
 <a href=#1108 id=1108 data-nosnippet>1108</a>            version: <span class="kw-2">*</span>VERSION,
 <a href=#1109 id=1109 data-nosnippet>1109</a>            stop_cv: sig_int_toggled.clone(),
@@ -1176,12 +1176,12 @@
 <a href=#1176 id=1176 data-nosnippet>1176</a>        api_config.bind_public
 <a href=#1177 id=1177 data-nosnippet>1177</a>    );
 <a href=#1178 id=1178 data-nosnippet>1178</a>
-<a href=#1179 id=1179 data-nosnippet>1179</a>    <span class="kw">let </span>massa_survey_stopper = MassaSurvey::run(
+<a href=#1179 id=1179 data-nosnippet>1179</a>    <span class="kw">let </span>core_survey_stopper = CoreSurvey::run(
 <a href=#1180 id=1180 data-nosnippet>1180</a>        SETTINGS.metrics.tick_delay.to_duration(),
 <a href=#1181 id=1181 data-nosnippet>1181</a>        execution_controller,
 <a href=#1182 id=1182 data-nosnippet>1182</a>        pool_controller,
 <a href=#1183 id=1183 data-nosnippet>1183</a>        db.clone(),
-<a href=#1184 id=1184 data-nosnippet>1184</a>        massa_metrics,
+<a href=#1184 id=1184 data-nosnippet>1184</a>        core_metrics,
 <a href=#1185 id=1185 data-nosnippet>1185</a>        (
 <a href=#1186 id=1186 data-nosnippet>1186</a>            api_config.thread_count,
 <a href=#1187 id=1187 data-nosnippet>1187</a>            api_config.t0,
@@ -1237,7 +1237,7 @@
 <a href=#1237 id=1237 data-nosnippet>1237</a>        grpc_private_handle,
 <a href=#1238 id=1238 data-nosnippet>1238</a>        grpc_public_handle,
 <a href=#1239 id=1239 data-nosnippet>1239</a>        metrics_stopper,
-<a href=#1240 id=1240 data-nosnippet>1240</a>        massa_survey_stopper,
+<a href=#1240 id=1240 data-nosnippet>1240</a>        core_survey_stopper,
 <a href=#1241 id=1241 data-nosnippet>1241</a>    )
 <a href=#1242 id=1242 data-nosnippet>1242</a>}
 <a href=#1243 id=1243 data-nosnippet>1243</a>
@@ -1343,7 +1343,7 @@
 <a href=#1343 id=1343 data-nosnippet>1343</a>
 <a href=#1344 id=1344 data-nosnippet>1344</a><span class="attr">#[allow(clippy::too_many_arguments)]
 <a href=#1345 id=1345 data-nosnippet>1345</a></span><span class="kw">async fn </span>stop(
-<a href=#1346 id=1346 data-nosnippet>1346</a>    _consensus_event_receiver: MassaReceiver&lt;ConsensusEvent&gt;,
+<a href=#1346 id=1346 data-nosnippet>1346</a>    _consensus_event_receiver: CoreReceiver&lt;ConsensusEvent&gt;,
 <a href=#1347 id=1347 data-nosnippet>1347</a>    Managers {
 <a href=#1348 id=1348 data-nosnippet>1348</a>        bootstrap_manager,
 <a href=#1349 id=1349 data-nosnippet>1349</a>        <span class="kw-2">mut </span>execution_manager,
@@ -1357,10 +1357,10 @@
 <a href=#1357 id=1357 data-nosnippet>1357</a>    api_private_handle: StopHandle,
 <a href=#1358 id=1358 data-nosnippet>1358</a>    api_public_handle: StopHandle,
 <a href=#1359 id=1359 data-nosnippet>1359</a>    api_handle: StopHandle,
-<a href=#1360 id=1360 data-nosnippet>1360</a>    grpc_private_handle: <span class="prelude-ty">Option</span>&lt;massa_grpc::server::StopHandle&gt;,
-<a href=#1361 id=1361 data-nosnippet>1361</a>    grpc_public_handle: <span class="prelude-ty">Option</span>&lt;massa_grpc::server::StopHandle&gt;,
+<a href=#1360 id=1360 data-nosnippet>1360</a>    grpc_private_handle: <span class="prelude-ty">Option</span>&lt;core_grpc::server::StopHandle&gt;,
+<a href=#1361 id=1361 data-nosnippet>1361</a>    grpc_public_handle: <span class="prelude-ty">Option</span>&lt;core_grpc::server::StopHandle&gt;,
 <a href=#1362 id=1362 data-nosnippet>1362</a>    <span class="kw-2">mut </span>metrics_stopper: MetricsStopper,
-<a href=#1363 id=1363 data-nosnippet>1363</a>    <span class="kw-2">mut </span>massa_survey_stopper: MassaSurveyStopper,
+<a href=#1363 id=1363 data-nosnippet>1363</a>    <span class="kw-2">mut </span>core_survey_stopper: CoreSurveyStopper,
 <a href=#1364 id=1364 data-nosnippet>1364</a>) {
 <a href=#1365 id=1365 data-nosnippet>1365</a>    <span class="comment">// stop bootstrap
 <a href=#1366 id=1366 data-nosnippet>1366</a>    </span><span class="kw">if let </span><span class="prelude-val">Some</span>(bootstrap_manager) = bootstrap_manager {
@@ -1399,7 +1399,7 @@
 <a href=#1399 id=1399 data-nosnippet>1399</a>    </span>metrics_stopper.stop();
 <a href=#1400 id=1400 data-nosnippet>1400</a>
 <a href=#1401 id=1401 data-nosnippet>1401</a>    <span class="comment">// stop massa survey thread
-<a href=#1402 id=1402 data-nosnippet>1402</a>    </span>massa_survey_stopper.stop();
+<a href=#1402 id=1402 data-nosnippet>1402</a>    </span>core_survey_stopper.stop();
 <a href=#1403 id=1403 data-nosnippet>1403</a>
 <a href=#1404 id=1404 data-nosnippet>1404</a>    <span class="comment">// stop factory
 <a href=#1405 id=1405 data-nosnippet>1405</a>    </span>factory_manager.stop();
@@ -1429,7 +1429,7 @@
 <a href=#1429 id=1429 data-nosnippet>1429</a>}
 <a href=#1430 id=1430 data-nosnippet>1430</a>
 <a href=#1431 id=1431 data-nosnippet>1431</a><span class="attr">#[derive(Parser)]
-<a href=#1432 id=1432 data-nosnippet>1432</a>#[command(version = <span class="macro">crate_version!</span>())]
+<a href=#1432 id=1432 data-nosnippet>1432</a>#[command(name = <span class="macro">env!</span>(<span class="string">"CARGO_BIN_NAME"</span>), version = <span class="macro">crate_version!</span>())]
 <a href=#1433 id=1433 data-nosnippet>1433</a></span><span class="kw">struct </span>Args {
 <a href=#1434 id=1434 data-nosnippet>1434</a>    <span class="attr">#[arg(long = <span class="string">"keep-ledger"</span>)]
 <a href=#1435 id=1435 data-nosnippet>1435</a>    </span>keep_ledger: bool,
@@ -1525,148 +1525,149 @@
 <a href=#1525 id=1525 data-nosnippet>1525</a>            <span class="kw">_ </span>=&gt; LevelFilter::ERROR,
 <a href=#1526 id=1526 data-nosnippet>1526</a>        })
 <a href=#1527 id=1527 data-nosnippet>1527</a>        .with_filter(filter_fn(|metadata| {
-<a href=#1528 id=1528 data-nosnippet>1528</a>            metadata.target().starts_with(<span class="string">"massa"</span>) <span class="comment">// ignore non-massa logs
-<a href=#1529 id=1529 data-nosnippet>1529</a>        </span>}));
-<a href=#1530 id=1530 data-nosnippet>1530</a>    <span class="comment">// build a `Subscriber` by combining layers with a `tracing_subscriber::Registry`:
-<a href=#1531 id=1531 data-nosnippet>1531</a>    </span>tracing_subscriber::registry()
-<a href=#1532 id=1532 data-nosnippet>1532</a>        <span class="comment">// add the console layer to the subscriber or default layers...
-<a href=#1533 id=1533 data-nosnippet>1533</a>        </span>.with(tracing_layer)
-<a href=#1534 id=1534 data-nosnippet>1534</a>        .init();
-<a href=#1535 id=1535 data-nosnippet>1535</a>
-<a href=#1536 id=1536 data-nosnippet>1536</a>    <span class="comment">// Setup panic handlers,
-<a href=#1537 id=1537 data-nosnippet>1537</a>    // and when a panic occurs,
-<a href=#1538 id=1538 data-nosnippet>1538</a>    // run default handler,
-<a href=#1539 id=1539 data-nosnippet>1539</a>    // and then shutdown.
-<a href=#1540 id=1540 data-nosnippet>1540</a>    </span><span class="kw">let </span>default_panic = std::panic::take_hook();
-<a href=#1541 id=1541 data-nosnippet>1541</a>    std::panic::set_hook(Box::new(<span class="kw">move </span>|info| {
-<a href=#1542 id=1542 data-nosnippet>1542</a>        default_panic(info);
-<a href=#1543 id=1543 data-nosnippet>1543</a>        std::process::exit(<span class="number">1</span>);
-<a href=#1544 id=1544 data-nosnippet>1544</a>    }));
-<a href=#1545 id=1545 data-nosnippet>1545</a>
-<a href=#1546 id=1546 data-nosnippet>1546</a>    <span class="macro">info!</span>(<span class="string">"Node version : {}"</span>, <span class="kw-2">*</span>VERSION);
-<a href=#1547 id=1547 data-nosnippet>1547</a>
-<a href=#1548 id=1548 data-nosnippet>1548</a>    handle_disclaimer(
-<a href=#1549 id=1549 data-nosnippet>1549</a>        cur_args.accept_community_charter,
-<a href=#1550 id=1550 data-nosnippet>1550</a>        <span class="kw-2">&amp;</span>SETTINGS.cli.approved_community_charter_file_path,
-<a href=#1551 id=1551 data-nosnippet>1551</a>    );
-<a href=#1552 id=1552 data-nosnippet>1552</a>
-<a href=#1553 id=1553 data-nosnippet>1553</a>    <span class="comment">// load or create wallet, asking for password if necessary
-<a href=#1554 id=1554 data-nosnippet>1554</a>    </span><span class="kw">let </span>node_wallet = load_wallet(
-<a href=#1555 id=1555 data-nosnippet>1555</a>        cur_args.password.clone(),
-<a href=#1556 id=1556 data-nosnippet>1556</a>        <span class="kw-2">&amp;</span>SETTINGS.factory.staking_wallet_path,
-<a href=#1557 id=1557 data-nosnippet>1557</a>        <span class="kw-2">*</span>CHAINID,
-<a href=#1558 id=1558 data-nosnippet>1558</a>    )<span class="question-mark">?</span>;
-<a href=#1559 id=1559 data-nosnippet>1559</a>
-<a href=#1560 id=1560 data-nosnippet>1560</a>    <span class="comment">// interrupt signal listener
-<a href=#1561 id=1561 data-nosnippet>1561</a>    </span><span class="kw">let </span>sig_int_toggled = Arc::new((Mutex::new(<span class="bool-val">false</span>), Condvar::new()));
-<a href=#1562 id=1562 data-nosnippet>1562</a>
-<a href=#1563 id=1563 data-nosnippet>1563</a>    <span class="kw">let </span>sig_int_toggled_clone = Arc::clone(<span class="kw-2">&amp;</span>sig_int_toggled);
-<a href=#1564 id=1564 data-nosnippet>1564</a>    ctrlc::set_handler(<span class="kw">move </span>|| {
-<a href=#1565 id=1565 data-nosnippet>1565</a>        <span class="kw-2">*</span>sig_int_toggled_clone
-<a href=#1566 id=1566 data-nosnippet>1566</a>            .<span class="number">0
-<a href=#1567 id=1567 data-nosnippet>1567</a>            </span>.lock()
-<a href=#1568 id=1568 data-nosnippet>1568</a>            .expect(<span class="string">"double-lock on interrupt bool in ctrl-c handler"</span>) = <span class="bool-val">true</span>;
-<a href=#1569 id=1569 data-nosnippet>1569</a>        sig_int_toggled_clone.<span class="number">1</span>.notify_all();
-<a href=#1570 id=1570 data-nosnippet>1570</a>    })
-<a href=#1571 id=1571 data-nosnippet>1571</a>    .expect(<span class="string">"Error setting Ctrl-C handler"</span>);
-<a href=#1572 id=1572 data-nosnippet>1572</a>
-<a href=#1573 id=1573 data-nosnippet>1573</a>    <span class="attr">#[cfg(feature = <span class="string">"resync_check"</span>)]
-<a href=#1574 id=1574 data-nosnippet>1574</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>resync_check = <span class="prelude-val">Some</span>(std::time::Instant::now() + std::time::Duration::from_secs(<span class="number">10</span>));
-<a href=#1575 id=1575 data-nosnippet>1575</a>
-<a href=#1576 id=1576 data-nosnippet>1576</a>    <span class="kw">loop </span>{
-<a href=#1577 id=1577 data-nosnippet>1577</a>        <span class="kw">let </span>(
-<a href=#1578 id=1578 data-nosnippet>1578</a>            consensus_event_receiver,
-<a href=#1579 id=1579 data-nosnippet>1579</a>            bootstrap_manager,
-<a href=#1580 id=1580 data-nosnippet>1580</a>            consensus_manager,
-<a href=#1581 id=1581 data-nosnippet>1581</a>            execution_manager,
-<a href=#1582 id=1582 data-nosnippet>1582</a>            selector_manager,
-<a href=#1583 id=1583 data-nosnippet>1583</a>            pool_manager,
-<a href=#1584 id=1584 data-nosnippet>1584</a>            protocol_manager,
-<a href=#1585 id=1585 data-nosnippet>1585</a>            factory_manager,
-<a href=#1586 id=1586 data-nosnippet>1586</a>            event_cache_manager,
-<a href=#1587 id=1587 data-nosnippet>1587</a>            api_private_handle,
-<a href=#1588 id=1588 data-nosnippet>1588</a>            api_public_handle,
-<a href=#1589 id=1589 data-nosnippet>1589</a>            api_handle,
-<a href=#1590 id=1590 data-nosnippet>1590</a>            grpc_private_handle,
-<a href=#1591 id=1591 data-nosnippet>1591</a>            grpc_public_handle,
-<a href=#1592 id=1592 data-nosnippet>1592</a>            metrics_stopper,
-<a href=#1593 id=1593 data-nosnippet>1593</a>            massa_survey_stopper,
-<a href=#1594 id=1594 data-nosnippet>1594</a>        ) = launch(<span class="kw-2">&amp;</span>cur_args, node_wallet.clone(), Arc::clone(<span class="kw-2">&amp;</span>sig_int_toggled)).<span class="kw">await</span>;
-<a href=#1595 id=1595 data-nosnippet>1595</a>
-<a href=#1596 id=1596 data-nosnippet>1596</a>        <span class="comment">// loop over messages
-<a href=#1597 id=1597 data-nosnippet>1597</a>        </span><span class="kw">let </span>restart = <span class="kw">loop </span>{
-<a href=#1598 id=1598 data-nosnippet>1598</a>            <span class="macro">massa_trace!</span>(<span class="string">"massa-node.main.run.select"</span>, {});
-<a href=#1599 id=1599 data-nosnippet>1599</a>            <span class="kw">match </span>consensus_event_receiver.try_recv() {
-<a href=#1600 id=1600 data-nosnippet>1600</a>                <span class="prelude-val">Ok</span>(evt) =&gt; <span class="kw">match </span>evt {
-<a href=#1601 id=1601 data-nosnippet>1601</a>                    ConsensusEvent::NeedSync =&gt; {
-<a href=#1602 id=1602 data-nosnippet>1602</a>                        <span class="macro">warn!</span>(<span class="string">"in response to a desynchronization, the node is going to bootstrap again"</span>);
-<a href=#1603 id=1603 data-nosnippet>1603</a>                        <span class="kw">break </span><span class="bool-val">true</span>;
-<a href=#1604 id=1604 data-nosnippet>1604</a>                    }
-<a href=#1605 id=1605 data-nosnippet>1605</a>                    ConsensusEvent::Stop =&gt; {
-<a href=#1606 id=1606 data-nosnippet>1606</a>                        <span class="kw">break </span><span class="bool-val">false</span>;
-<a href=#1607 id=1607 data-nosnippet>1607</a>                    }
-<a href=#1608 id=1608 data-nosnippet>1608</a>                },
-<a href=#1609 id=1609 data-nosnippet>1609</a>                <span class="prelude-val">Err</span>(TryRecvError::Disconnected) =&gt; {
-<a href=#1610 id=1610 data-nosnippet>1610</a>                    <span class="macro">error!</span>(<span class="string">"consensus_event_receiver.wait_event disconnected"</span>);
-<a href=#1611 id=1611 data-nosnippet>1611</a>                    <span class="kw">break </span><span class="bool-val">false</span>;
-<a href=#1612 id=1612 data-nosnippet>1612</a>                }
-<a href=#1613 id=1613 data-nosnippet>1613</a>                <span class="kw">_ </span>=&gt; {}
-<a href=#1614 id=1614 data-nosnippet>1614</a>            };
-<a href=#1615 id=1615 data-nosnippet>1615</a>
-<a href=#1616 id=1616 data-nosnippet>1616</a>            <span class="comment">// every 100ms/or when alerted, check if sigint toggled
-<a href=#1617 id=1617 data-nosnippet>1617</a>            // if toggled, break loop
-<a href=#1618 id=1618 data-nosnippet>1618</a>            </span><span class="kw">let </span>int_sig = sig_int_toggled
-<a href=#1619 id=1619 data-nosnippet>1619</a>                .<span class="number">0
-<a href=#1620 id=1620 data-nosnippet>1620</a>                </span>.lock()
-<a href=#1621 id=1621 data-nosnippet>1621</a>                .expect(<span class="string">"double-lock() on interrupted signal mutex"</span>);
-<a href=#1622 id=1622 data-nosnippet>1622</a>            <span class="kw">let </span>wake = sig_int_toggled
-<a href=#1623 id=1623 data-nosnippet>1623</a>                .<span class="number">1
-<a href=#1624 id=1624 data-nosnippet>1624</a>                </span>.wait_timeout(int_sig, Duration::from_millis(<span class="number">100</span>))
-<a href=#1625 id=1625 data-nosnippet>1625</a>                .expect(<span class="string">"interrupt signal mutex poisoned"</span>);
-<a href=#1626 id=1626 data-nosnippet>1626</a>            <span class="kw">if </span><span class="kw-2">*</span>wake.<span class="number">0 </span>{
-<a href=#1627 id=1627 data-nosnippet>1627</a>                <span class="macro">info!</span>(<span class="string">"interrupt signal received"</span>);
-<a href=#1628 id=1628 data-nosnippet>1628</a>                <span class="kw">break </span><span class="bool-val">false</span>;
-<a href=#1629 id=1629 data-nosnippet>1629</a>            }
-<a href=#1630 id=1630 data-nosnippet>1630</a>
-<a href=#1631 id=1631 data-nosnippet>1631</a>            <span class="comment">// Elements of the system that involve stopping and restarting should be checked by forcing a relaunch.
-<a href=#1632 id=1632 data-nosnippet>1632</a>            // This check allows the system to start up as normal, wait 10s, then force a relaunch. If Things take too long
-<a href=#1633 id=1633 data-nosnippet>1633</a>            // to shutdown, or does not allow for a clean relaunch, this feature flag can expose those issues.
-<a href=#1634 id=1634 data-nosnippet>1634</a>            </span><span class="attr">#[cfg(feature = <span class="string">"resync_check"</span>)]
-<a href=#1635 id=1635 data-nosnippet>1635</a>            </span><span class="kw">if let </span><span class="prelude-val">Some</span>(resync_moment) = resync_check {
-<a href=#1636 id=1636 data-nosnippet>1636</a>                <span class="kw">if </span>resync_moment &lt; std::time::Instant::now() {
-<a href=#1637 id=1637 data-nosnippet>1637</a>                    <span class="macro">warn!</span>(<span class="string">"resync check triggered"</span>);
-<a href=#1638 id=1638 data-nosnippet>1638</a>                    resync_check = <span class="prelude-val">None</span>;
-<a href=#1639 id=1639 data-nosnippet>1639</a>                    <span class="kw">break </span><span class="bool-val">true</span>;
-<a href=#1640 id=1640 data-nosnippet>1640</a>                }
-<a href=#1641 id=1641 data-nosnippet>1641</a>            }
-<a href=#1642 id=1642 data-nosnippet>1642</a>        };
-<a href=#1643 id=1643 data-nosnippet>1643</a>        stop(
-<a href=#1644 id=1644 data-nosnippet>1644</a>            consensus_event_receiver,
-<a href=#1645 id=1645 data-nosnippet>1645</a>            Managers {
-<a href=#1646 id=1646 data-nosnippet>1646</a>                bootstrap_manager,
-<a href=#1647 id=1647 data-nosnippet>1647</a>                consensus_manager,
-<a href=#1648 id=1648 data-nosnippet>1648</a>                execution_manager,
-<a href=#1649 id=1649 data-nosnippet>1649</a>                selector_manager,
-<a href=#1650 id=1650 data-nosnippet>1650</a>                pool_manager,
-<a href=#1651 id=1651 data-nosnippet>1651</a>                protocol_manager,
-<a href=#1652 id=1652 data-nosnippet>1652</a>                factory_manager,
-<a href=#1653 id=1653 data-nosnippet>1653</a>                event_cache_manager,
-<a href=#1654 id=1654 data-nosnippet>1654</a>            },
-<a href=#1655 id=1655 data-nosnippet>1655</a>            api_private_handle,
-<a href=#1656 id=1656 data-nosnippet>1656</a>            api_public_handle,
-<a href=#1657 id=1657 data-nosnippet>1657</a>            api_handle,
-<a href=#1658 id=1658 data-nosnippet>1658</a>            grpc_private_handle,
-<a href=#1659 id=1659 data-nosnippet>1659</a>            grpc_public_handle,
-<a href=#1660 id=1660 data-nosnippet>1660</a>            metrics_stopper,
-<a href=#1661 id=1661 data-nosnippet>1661</a>            massa_survey_stopper,
-<a href=#1662 id=1662 data-nosnippet>1662</a>        )
-<a href=#1663 id=1663 data-nosnippet>1663</a>        .<span class="kw">await</span>;
-<a href=#1664 id=1664 data-nosnippet>1664</a>
-<a href=#1665 id=1665 data-nosnippet>1665</a>        <span class="kw">if </span>!restart {
-<a href=#1666 id=1666 data-nosnippet>1666</a>            <span class="kw">break</span>;
-<a href=#1667 id=1667 data-nosnippet>1667</a>        }
-<a href=#1668 id=1668 data-nosnippet>1668</a>        <span class="comment">// If we restart because of a desync, then we do not want to restart from a snapshot
-<a href=#1669 id=1669 data-nosnippet>1669</a>        </span>cur_args.restart_from_snapshot_at_period = <span class="prelude-val">None</span>;
-<a href=#1670 id=1670 data-nosnippet>1670</a>    }
-<a href=#1671 id=1671 data-nosnippet>1671</a>    <span class="prelude-val">Ok</span>(())
-<a href=#1672 id=1672 data-nosnippet>1672</a>}</code></pre></div></section></main></body></html>
+<a href=#1528 id=1528 data-nosnippet>1528</a>            <span class="comment">// our core_* crates, this binary and massa-sc-runtime / massa-proto-rs
+<a href=#1529 id=1529 data-nosnippet>1529</a>            </span>metadata.target().starts_with(<span class="string">"core_"</span>) || metadata.target().starts_with(<span class="string">"massa"</span>)
+<a href=#1530 id=1530 data-nosnippet>1530</a>        }));
+<a href=#1531 id=1531 data-nosnippet>1531</a>    <span class="comment">// build a `Subscriber` by combining layers with a `tracing_subscriber::Registry`:
+<a href=#1532 id=1532 data-nosnippet>1532</a>    </span>tracing_subscriber::registry()
+<a href=#1533 id=1533 data-nosnippet>1533</a>        <span class="comment">// add the console layer to the subscriber or default layers...
+<a href=#1534 id=1534 data-nosnippet>1534</a>        </span>.with(tracing_layer)
+<a href=#1535 id=1535 data-nosnippet>1535</a>        .init();
+<a href=#1536 id=1536 data-nosnippet>1536</a>
+<a href=#1537 id=1537 data-nosnippet>1537</a>    <span class="comment">// Setup panic handlers,
+<a href=#1538 id=1538 data-nosnippet>1538</a>    // and when a panic occurs,
+<a href=#1539 id=1539 data-nosnippet>1539</a>    // run default handler,
+<a href=#1540 id=1540 data-nosnippet>1540</a>    // and then shutdown.
+<a href=#1541 id=1541 data-nosnippet>1541</a>    </span><span class="kw">let </span>default_panic = std::panic::take_hook();
+<a href=#1542 id=1542 data-nosnippet>1542</a>    std::panic::set_hook(Box::new(<span class="kw">move </span>|info| {
+<a href=#1543 id=1543 data-nosnippet>1543</a>        default_panic(info);
+<a href=#1544 id=1544 data-nosnippet>1544</a>        std::process::exit(<span class="number">1</span>);
+<a href=#1545 id=1545 data-nosnippet>1545</a>    }));
+<a href=#1546 id=1546 data-nosnippet>1546</a>
+<a href=#1547 id=1547 data-nosnippet>1547</a>    <span class="macro">info!</span>(<span class="string">"Node version : {}"</span>, <span class="kw-2">*</span>VERSION);
+<a href=#1548 id=1548 data-nosnippet>1548</a>
+<a href=#1549 id=1549 data-nosnippet>1549</a>    handle_disclaimer(
+<a href=#1550 id=1550 data-nosnippet>1550</a>        cur_args.accept_community_charter,
+<a href=#1551 id=1551 data-nosnippet>1551</a>        <span class="kw-2">&amp;</span>SETTINGS.cli.approved_community_charter_file_path,
+<a href=#1552 id=1552 data-nosnippet>1552</a>    );
+<a href=#1553 id=1553 data-nosnippet>1553</a>
+<a href=#1554 id=1554 data-nosnippet>1554</a>    <span class="comment">// load or create wallet, asking for password if necessary
+<a href=#1555 id=1555 data-nosnippet>1555</a>    </span><span class="kw">let </span>node_wallet = load_wallet(
+<a href=#1556 id=1556 data-nosnippet>1556</a>        cur_args.password.clone(),
+<a href=#1557 id=1557 data-nosnippet>1557</a>        <span class="kw-2">&amp;</span>SETTINGS.factory.staking_wallet_path,
+<a href=#1558 id=1558 data-nosnippet>1558</a>        <span class="kw-2">*</span>CHAINID,
+<a href=#1559 id=1559 data-nosnippet>1559</a>    )<span class="question-mark">?</span>;
+<a href=#1560 id=1560 data-nosnippet>1560</a>
+<a href=#1561 id=1561 data-nosnippet>1561</a>    <span class="comment">// interrupt signal listener
+<a href=#1562 id=1562 data-nosnippet>1562</a>    </span><span class="kw">let </span>sig_int_toggled = Arc::new((Mutex::new(<span class="bool-val">false</span>), Condvar::new()));
+<a href=#1563 id=1563 data-nosnippet>1563</a>
+<a href=#1564 id=1564 data-nosnippet>1564</a>    <span class="kw">let </span>sig_int_toggled_clone = Arc::clone(<span class="kw-2">&amp;</span>sig_int_toggled);
+<a href=#1565 id=1565 data-nosnippet>1565</a>    ctrlc::set_handler(<span class="kw">move </span>|| {
+<a href=#1566 id=1566 data-nosnippet>1566</a>        <span class="kw-2">*</span>sig_int_toggled_clone
+<a href=#1567 id=1567 data-nosnippet>1567</a>            .<span class="number">0
+<a href=#1568 id=1568 data-nosnippet>1568</a>            </span>.lock()
+<a href=#1569 id=1569 data-nosnippet>1569</a>            .expect(<span class="string">"double-lock on interrupt bool in ctrl-c handler"</span>) = <span class="bool-val">true</span>;
+<a href=#1570 id=1570 data-nosnippet>1570</a>        sig_int_toggled_clone.<span class="number">1</span>.notify_all();
+<a href=#1571 id=1571 data-nosnippet>1571</a>    })
+<a href=#1572 id=1572 data-nosnippet>1572</a>    .expect(<span class="string">"Error setting Ctrl-C handler"</span>);
+<a href=#1573 id=1573 data-nosnippet>1573</a>
+<a href=#1574 id=1574 data-nosnippet>1574</a>    <span class="attr">#[cfg(feature = <span class="string">"resync_check"</span>)]
+<a href=#1575 id=1575 data-nosnippet>1575</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>resync_check = <span class="prelude-val">Some</span>(std::time::Instant::now() + std::time::Duration::from_secs(<span class="number">10</span>));
+<a href=#1576 id=1576 data-nosnippet>1576</a>
+<a href=#1577 id=1577 data-nosnippet>1577</a>    <span class="kw">loop </span>{
+<a href=#1578 id=1578 data-nosnippet>1578</a>        <span class="kw">let </span>(
+<a href=#1579 id=1579 data-nosnippet>1579</a>            consensus_event_receiver,
+<a href=#1580 id=1580 data-nosnippet>1580</a>            bootstrap_manager,
+<a href=#1581 id=1581 data-nosnippet>1581</a>            consensus_manager,
+<a href=#1582 id=1582 data-nosnippet>1582</a>            execution_manager,
+<a href=#1583 id=1583 data-nosnippet>1583</a>            selector_manager,
+<a href=#1584 id=1584 data-nosnippet>1584</a>            pool_manager,
+<a href=#1585 id=1585 data-nosnippet>1585</a>            protocol_manager,
+<a href=#1586 id=1586 data-nosnippet>1586</a>            factory_manager,
+<a href=#1587 id=1587 data-nosnippet>1587</a>            event_cache_manager,
+<a href=#1588 id=1588 data-nosnippet>1588</a>            api_private_handle,
+<a href=#1589 id=1589 data-nosnippet>1589</a>            api_public_handle,
+<a href=#1590 id=1590 data-nosnippet>1590</a>            api_handle,
+<a href=#1591 id=1591 data-nosnippet>1591</a>            grpc_private_handle,
+<a href=#1592 id=1592 data-nosnippet>1592</a>            grpc_public_handle,
+<a href=#1593 id=1593 data-nosnippet>1593</a>            metrics_stopper,
+<a href=#1594 id=1594 data-nosnippet>1594</a>            core_survey_stopper,
+<a href=#1595 id=1595 data-nosnippet>1595</a>        ) = launch(<span class="kw-2">&amp;</span>cur_args, node_wallet.clone(), Arc::clone(<span class="kw-2">&amp;</span>sig_int_toggled)).<span class="kw">await</span>;
+<a href=#1596 id=1596 data-nosnippet>1596</a>
+<a href=#1597 id=1597 data-nosnippet>1597</a>        <span class="comment">// loop over messages
+<a href=#1598 id=1598 data-nosnippet>1598</a>        </span><span class="kw">let </span>restart = <span class="kw">loop </span>{
+<a href=#1599 id=1599 data-nosnippet>1599</a>            <span class="macro">core_trace!</span>(<span class="string">"massa-node.main.run.select"</span>, {});
+<a href=#1600 id=1600 data-nosnippet>1600</a>            <span class="kw">match </span>consensus_event_receiver.try_recv() {
+<a href=#1601 id=1601 data-nosnippet>1601</a>                <span class="prelude-val">Ok</span>(evt) =&gt; <span class="kw">match </span>evt {
+<a href=#1602 id=1602 data-nosnippet>1602</a>                    ConsensusEvent::NeedSync =&gt; {
+<a href=#1603 id=1603 data-nosnippet>1603</a>                        <span class="macro">warn!</span>(<span class="string">"in response to a desynchronization, the node is going to bootstrap again"</span>);
+<a href=#1604 id=1604 data-nosnippet>1604</a>                        <span class="kw">break </span><span class="bool-val">true</span>;
+<a href=#1605 id=1605 data-nosnippet>1605</a>                    }
+<a href=#1606 id=1606 data-nosnippet>1606</a>                    ConsensusEvent::Stop =&gt; {
+<a href=#1607 id=1607 data-nosnippet>1607</a>                        <span class="kw">break </span><span class="bool-val">false</span>;
+<a href=#1608 id=1608 data-nosnippet>1608</a>                    }
+<a href=#1609 id=1609 data-nosnippet>1609</a>                },
+<a href=#1610 id=1610 data-nosnippet>1610</a>                <span class="prelude-val">Err</span>(TryRecvError::Disconnected) =&gt; {
+<a href=#1611 id=1611 data-nosnippet>1611</a>                    <span class="macro">error!</span>(<span class="string">"consensus_event_receiver.wait_event disconnected"</span>);
+<a href=#1612 id=1612 data-nosnippet>1612</a>                    <span class="kw">break </span><span class="bool-val">false</span>;
+<a href=#1613 id=1613 data-nosnippet>1613</a>                }
+<a href=#1614 id=1614 data-nosnippet>1614</a>                <span class="kw">_ </span>=&gt; {}
+<a href=#1615 id=1615 data-nosnippet>1615</a>            };
+<a href=#1616 id=1616 data-nosnippet>1616</a>
+<a href=#1617 id=1617 data-nosnippet>1617</a>            <span class="comment">// every 100ms/or when alerted, check if sigint toggled
+<a href=#1618 id=1618 data-nosnippet>1618</a>            // if toggled, break loop
+<a href=#1619 id=1619 data-nosnippet>1619</a>            </span><span class="kw">let </span>int_sig = sig_int_toggled
+<a href=#1620 id=1620 data-nosnippet>1620</a>                .<span class="number">0
+<a href=#1621 id=1621 data-nosnippet>1621</a>                </span>.lock()
+<a href=#1622 id=1622 data-nosnippet>1622</a>                .expect(<span class="string">"double-lock() on interrupted signal mutex"</span>);
+<a href=#1623 id=1623 data-nosnippet>1623</a>            <span class="kw">let </span>wake = sig_int_toggled
+<a href=#1624 id=1624 data-nosnippet>1624</a>                .<span class="number">1
+<a href=#1625 id=1625 data-nosnippet>1625</a>                </span>.wait_timeout(int_sig, Duration::from_millis(<span class="number">100</span>))
+<a href=#1626 id=1626 data-nosnippet>1626</a>                .expect(<span class="string">"interrupt signal mutex poisoned"</span>);
+<a href=#1627 id=1627 data-nosnippet>1627</a>            <span class="kw">if </span><span class="kw-2">*</span>wake.<span class="number">0 </span>{
+<a href=#1628 id=1628 data-nosnippet>1628</a>                <span class="macro">info!</span>(<span class="string">"interrupt signal received"</span>);
+<a href=#1629 id=1629 data-nosnippet>1629</a>                <span class="kw">break </span><span class="bool-val">false</span>;
+<a href=#1630 id=1630 data-nosnippet>1630</a>            }
+<a href=#1631 id=1631 data-nosnippet>1631</a>
+<a href=#1632 id=1632 data-nosnippet>1632</a>            <span class="comment">// Elements of the system that involve stopping and restarting should be checked by forcing a relaunch.
+<a href=#1633 id=1633 data-nosnippet>1633</a>            // This check allows the system to start up as normal, wait 10s, then force a relaunch. If Things take too long
+<a href=#1634 id=1634 data-nosnippet>1634</a>            // to shutdown, or does not allow for a clean relaunch, this feature flag can expose those issues.
+<a href=#1635 id=1635 data-nosnippet>1635</a>            </span><span class="attr">#[cfg(feature = <span class="string">"resync_check"</span>)]
+<a href=#1636 id=1636 data-nosnippet>1636</a>            </span><span class="kw">if let </span><span class="prelude-val">Some</span>(resync_moment) = resync_check {
+<a href=#1637 id=1637 data-nosnippet>1637</a>                <span class="kw">if </span>resync_moment &lt; std::time::Instant::now() {
+<a href=#1638 id=1638 data-nosnippet>1638</a>                    <span class="macro">warn!</span>(<span class="string">"resync check triggered"</span>);
+<a href=#1639 id=1639 data-nosnippet>1639</a>                    resync_check = <span class="prelude-val">None</span>;
+<a href=#1640 id=1640 data-nosnippet>1640</a>                    <span class="kw">break </span><span class="bool-val">true</span>;
+<a href=#1641 id=1641 data-nosnippet>1641</a>                }
+<a href=#1642 id=1642 data-nosnippet>1642</a>            }
+<a href=#1643 id=1643 data-nosnippet>1643</a>        };
+<a href=#1644 id=1644 data-nosnippet>1644</a>        stop(
+<a href=#1645 id=1645 data-nosnippet>1645</a>            consensus_event_receiver,
+<a href=#1646 id=1646 data-nosnippet>1646</a>            Managers {
+<a href=#1647 id=1647 data-nosnippet>1647</a>                bootstrap_manager,
+<a href=#1648 id=1648 data-nosnippet>1648</a>                consensus_manager,
+<a href=#1649 id=1649 data-nosnippet>1649</a>                execution_manager,
+<a href=#1650 id=1650 data-nosnippet>1650</a>                selector_manager,
+<a href=#1651 id=1651 data-nosnippet>1651</a>                pool_manager,
+<a href=#1652 id=1652 data-nosnippet>1652</a>                protocol_manager,
+<a href=#1653 id=1653 data-nosnippet>1653</a>                factory_manager,
+<a href=#1654 id=1654 data-nosnippet>1654</a>                event_cache_manager,
+<a href=#1655 id=1655 data-nosnippet>1655</a>            },
+<a href=#1656 id=1656 data-nosnippet>1656</a>            api_private_handle,
+<a href=#1657 id=1657 data-nosnippet>1657</a>            api_public_handle,
+<a href=#1658 id=1658 data-nosnippet>1658</a>            api_handle,
+<a href=#1659 id=1659 data-nosnippet>1659</a>            grpc_private_handle,
+<a href=#1660 id=1660 data-nosnippet>1660</a>            grpc_public_handle,
+<a href=#1661 id=1661 data-nosnippet>1661</a>            metrics_stopper,
+<a href=#1662 id=1662 data-nosnippet>1662</a>            core_survey_stopper,
+<a href=#1663 id=1663 data-nosnippet>1663</a>        )
+<a href=#1664 id=1664 data-nosnippet>1664</a>        .<span class="kw">await</span>;
+<a href=#1665 id=1665 data-nosnippet>1665</a>
+<a href=#1666 id=1666 data-nosnippet>1666</a>        <span class="kw">if </span>!restart {
+<a href=#1667 id=1667 data-nosnippet>1667</a>            <span class="kw">break</span>;
+<a href=#1668 id=1668 data-nosnippet>1668</a>        }
+<a href=#1669 id=1669 data-nosnippet>1669</a>        <span class="comment">// If we restart because of a desync, then we do not want to restart from a snapshot
+<a href=#1670 id=1670 data-nosnippet>1670</a>        </span>cur_args.restart_from_snapshot_at_period = <span class="prelude-val">None</span>;
+<a href=#1671 id=1671 data-nosnippet>1671</a>    }
+<a href=#1672 id=1672 data-nosnippet>1672</a>    <span class="prelude-val">Ok</span>(())
+<a href=#1673 id=1673 data-nosnippet>1673</a>}</code></pre></div></section></main></body></html>

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["MIP_0002_EXECUTION_VERSION","MIP_0003_KEYPAIR_VERSION"],"fn":["get_mip_list"]};

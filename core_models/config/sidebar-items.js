@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["build_core_settings","handle_disclaimer"],"mod":["compact_config","constants","core_disclaimer","core_settings"],"struct":["CompactConfig"]};
