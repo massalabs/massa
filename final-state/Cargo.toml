@@ -1,0 +1,61 @@
+[package]
+name = "core_final_state"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = [
+    "core_ledger_worker/test-exports",
+    "core_async_pool/test-exports",
+    "core_pos_exports/test-exports",
+    "serde_json",
+    "parking_lot",
+    "tempfile",
+    "core_signature",
+    "mockall",
+]
+sandbox = ["core_async_pool/sandbox"]
+bootstrap_server = []
+
+[dependencies]
+displaydoc = { workspace = true }
+serde = { workspace = true, "features" = ["derive"] }
+bs58 = { workspace = true, "features" = [
+    "check",
+] } # BOM UPGRADE     Revert to {"version": "0.4", "features": ["check"]} if problem
+thiserror = { workspace = true }
+tracing = { workspace = true }
+num = { workspace = true }
+mockall = { workspace = true, optional = true }
+anyhow = { workspace = true }
+core_ledger_exports = { workspace = true }
+core_ledger_worker = { workspace = true, "optional" = true }
+core_executed_ops = { workspace = true }
+core_models = { workspace = true }
+core_async_pool = { workspace = true }
+core_pos_exports = { workspace = true }
+core_db_exports = { workspace = true }
+proto_rs = { workspace = true, "features" = ["tonic"] }
+core_versioning = { workspace = true }
+core_time = { workspace = true }
+core_hash = { workspace = true }
+core_deferred_calls = { workspace = true }
+
+serde_json = { workspace = true, optional = true }
+parking_lot = { workspace = true, "features" = [
+    "deadlock_detection",
+], optional = true }
+core_signature = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+
+
+[dev-dependencies]
+core_async_pool = { workspace = true, "features" = ["test-exports"] }
+core_ledger_worker = { workspace = true, "features" = ["test-exports"] }
+core_pos_worker = { workspace = true, "features" = ["test-exports"] }
+core_pos_exports = { workspace = true, "features" = ["test-exports"] }
+core_db_worker = { workspace = true }
+parking_lot = { workspace = true, "features" = ["deadlock_detection"] }
+tempfile = { workspace = true }
+serde_json = { workspace = true }

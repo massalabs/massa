@@ -1,0 +1,22 @@
+[package]
+name = "core_factory_exports"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = ["core_models/test-exports", "core_protocol_exports/test-exports", "core_pool_exports/test-exports"]
+sandbox = []
+
+[dependencies]
+displaydoc = {workspace = true}
+thiserror = {workspace = true}
+core_hash = {workspace = true}
+core_models = {workspace = true}
+core_time = {workspace = true}
+core_signature = {workspace = true}
+core_pos_exports = {workspace = true}
+core_consensus_exports = {workspace = true}
+core_pool_exports = {workspace = true}
+core_protocol_exports = {workspace = true}
+core_storage = {workspace = true}
