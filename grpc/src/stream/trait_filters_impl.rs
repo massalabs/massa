@@ -1,3 +1,4 @@
+use core_models::mapping_grpc::{slot_from_grpc, IntoGrpc};
 use std::collections::HashSet;
 use std::str::FromStr;
 
@@ -191,10 +192,10 @@ fn filter_map_exec_output_inner(
         if slot_ranges.iter().any(|slot_range| {
             slot_range
                 .start_slot
-                .is_some_and(|start| exec_output.slot < start.into())
+                .is_some_and(|start| exec_output.slot < slot_from_grpc(start))
                 || slot_range
                     .end_slot
-                    .is_some_and(|end| exec_output.slot >= end.into())
+                    .is_some_and(|end| exec_output.slot >= slot_from_grpc(end))
         }) {
             return None;
         }
@@ -432,8 +433,8 @@ impl FilterGrpc<Vec<grpc_api::NewBlocksFilter>, FilterNewBlocks, SecureShareBloc
                             )));
                         }
 
-                        let start_slot = s_range.start_slot.map(|s| s.into());
-                        let end_slot = s_range.end_slot.map(|s| s.into());
+                        let start_slot = s_range.start_slot.map(slot_from_grpc);
+                        let end_slot = s_range.end_slot.map(slot_from_grpc);
 
                         let slot_range = SlotRange {
                             start_slot,
@@ -587,7 +588,8 @@ impl FilterGrpc<Vec<grpc_api::NewOperationsFilter>, FilterNewOperations, SecureS
         }
 
         if let Some(operation_types) = &self.operation_types {
-            let op_type = grpc_model::OpType::from(content.content.op.clone()) as i32;
+            let op_type =
+                IntoGrpc::<grpc_model::OpType>::into_grpc(content.content.op.clone()) as i32;
             if !operation_types.contains(&op_type) {
                 return None;
             }
@@ -660,8 +662,8 @@ impl FilterGrpc<Vec<grpc_api::NewBlocksFilter>, FilterNewFilledBlocks, FilledBlo
                             )));
                         }
 
-                        let start_slot = s_range.start_slot.map(|s| s.into());
-                        let end_slot = s_range.end_slot.map(|s| s.into());
+                        let start_slot = s_range.start_slot.map(slot_from_grpc);
+                        let end_slot = s_range.end_slot.map(slot_from_grpc);
 
                         let slot_range = SlotRange {
                             start_slot,

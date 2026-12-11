@@ -120,7 +120,7 @@ impl ConsensusWorker {
                         is_final: true,
                         block_id: block.id,
                         slot: block.content.header.content.slot,
-                        fitness: block.get_fitness(),
+                        fitness: block.content.get_fitness(),
                         same_thread_parent_creator: None,
                     }),
                     storage_or_block: StorageOrBlock::Storage(storage),

@@ -1,6 +1,7 @@
 // Copyright (c) 2023 MASSA LABS <info@massa.net>
 
 use crate::StateChanges;
+use core_models::mapping_grpc::IntoGrpc;
 use core_models::{
     async_msg_id::AsyncMessageId,
     types::{SetOrKeep, SetUpdateOrDelete},
@@ -23,7 +24,7 @@ impl From<StateChanges> for grpc_model::StateChanges {
                             } else {
                                 grpc_model::OperationExecutionStatus::Failed as i32
                             },
-                            slot: Some(op_valid_until_slot.into()),
+                            slot: Some(op_valid_until_slot.into_grpc()),
                         }),
                     }
                 })

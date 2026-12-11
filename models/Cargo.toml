@@ -6,13 +6,11 @@ edition.workspace = true
 
 [features]
 sandbox = []
-test-exports = []
+test-exports = ["core_primitives/test-exports"]
 
 [dependencies]
-displaydoc = { workspace = true }
 lazy_static = { workspace = true } # BOM UPGRADE     Revert to "1.4" if problem
 num_enum = { workspace = true }
-rust_decimal = { workspace = true }
 serde = { workspace = true, "features" = ["derive"] }
 serde_with = { workspace = true }
 thiserror = { workspace = true }
@@ -23,12 +21,10 @@ directories = { workspace = true }
 dialoguer = { workspace = true }
 config = { workspace = true }
 bs58 = { workspace = true, "features" = ["check"] }
-bitvec = { workspace = true, "features" = [
-    "serde",
-] } # BOM UPGRADE     Revert to {"version": "=1.0", "features": ["serde"]} if problem
 nom = { workspace = true }
 proto_rs = { workspace = true, "features" = ["tonic"] }
 core_hash = { workspace = true }
+core_primitives = { workspace = true }
 core_serialization = { workspace = true }
 core_signature = { workspace = true }
 core_time = { workspace = true }
@@ -36,6 +32,7 @@ transition = { workspace = true }
 variant_count = { workspace = true }
 
 [dev-dependencies]
+core_primitives = { workspace = true, "features" = ["test-exports"] }
 serde_json = { workspace = true }
 serde_with = { workspace = true }
 serial_test = { workspace = true } # BOM UPGRADE     Revert to "1.0" if problem

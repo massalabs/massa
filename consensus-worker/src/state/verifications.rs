@@ -486,7 +486,7 @@ impl ConsensusState {
             parents_hash_period: parents,
             incompatibilities: incomp,
             inherited_incompatibilities_count: inherited_incomp_count,
-            fitness: header.get_fitness(),
+            fitness: header.content.get_fitness(),
         }
     }
 

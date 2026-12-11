@@ -1,6 +1,7 @@
 // Copyright (c) 2023 MASSA LABS <info@massa.net>
 
 use crate::{LedgerEntry, LedgerEntryUpdate};
+use core_models::mapping_grpc::IntoGrpc;
 
 use core_models::types::{SetOrDelete, SetOrKeep};
 use proto_rs::massa::model::v1 as grpc_model;
@@ -8,7 +9,7 @@ use proto_rs::massa::model::v1 as grpc_model;
 impl From<LedgerEntry> for grpc_model::LedgerEntry {
     fn from(value: LedgerEntry) -> Self {
         grpc_model::LedgerEntry {
-            balance: Some(value.balance.into()),
+            balance: Some(value.balance.into_grpc()),
             bytecode: value.bytecode.0,
             datastore: value
                 .datastore
@@ -24,7 +25,9 @@ impl From<LedgerEntryUpdate> for grpc_model::LedgerEntryUpdate {
         grpc_model::LedgerEntryUpdate {
             balance: match value.balance {
                 SetOrKeep::Set(value) => Some(grpc_model::SetOrKeepBalance {
-                    change: Some(grpc_model::set_or_keep_balance::Change::Set(value.into())),
+                    change: Some(grpc_model::set_or_keep_balance::Change::Set(
+                        value.into_grpc(),
+                    )),
                 }),
                 SetOrKeep::Keep => Some(grpc_model::SetOrKeepBalance {
                     change: Some(grpc_model::set_or_keep_balance::Change::Keep(

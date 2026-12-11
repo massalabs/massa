@@ -1,3 +1,4 @@
+use core_models::mapping_grpc::IntoGrpc;
 use futures_util::StreamExt;
 use proto_rs::massa::api::v1::{self as grpc_api, FinalityLevel};
 use std::pin::Pin;
@@ -79,7 +80,7 @@ pub(crate) async fn new_slot_abi_call_stacks(
 
                             #[allow(unused_mut)]
                             let mut ret = grpc_api::NewSlotAbiCallStacksResponse {
-                                slot: Some(core_slot_execution_trace.slot.into()),
+                                slot: Some(core_slot_execution_trace.slot.into_grpc()),
                                 asc_call_stacks: vec![],
                                 operation_call_stacks: vec![],
                                 deferred_call_stacks: vec![],

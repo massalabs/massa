@@ -1,3 +1,4 @@
+use core_models::mapping_grpc::IntoGrpc;
 use core_models::{
     address::{Address, AddressDeserializer, AddressSerializer},
     amount::{Amount, AmountDeserializer, AmountSerializer},
@@ -93,13 +94,13 @@ impl From<DeferredCall> for grpc_api::DeferredCallInfoEntry {
     fn from(call: DeferredCall) -> Self {
         grpc_api::DeferredCallInfoEntry {
             sender_address: call.sender_address.to_string(),
-            target_slot: Some(call.target_slot.into()),
+            target_slot: Some(call.target_slot.into_grpc()),
             target_address: call.target_address.to_string(),
             target_function: call.target_function,
             parameters: call.parameters,
-            coins: Some(call.coins.into()),
+            coins: Some(call.coins.into_grpc()),
             max_gas: call.max_gas,
-            fee: Some(call.fee.into()),
+            fee: Some(call.fee.into_grpc()),
             cancelled: call.cancelled,
         }
     }

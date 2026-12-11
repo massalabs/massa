@@ -860,7 +860,7 @@ dependencies = [
 [[package]]
 name = "core_channel"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "crossbeam",
  "prometheus",
@@ -870,7 +870,7 @@ dependencies = [
 [[package]]
 name = "core_cipher"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "aes-gcm",
  "displaydoc",
@@ -1238,7 +1238,7 @@ dependencies = [
 [[package]]
 name = "core_hash"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "blake3",
  "bs58",
@@ -1290,7 +1290,7 @@ dependencies = [
 [[package]]
 name = "core_logging"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "serde_json",
  "tracing",
@@ -1311,22 +1311,20 @@ dependencies = [
 name = "core_models"
 version = "6.0.0"
 dependencies = [
- "bitvec",
  "bs58",
  "config",
  "core_hash",
+ "core_primitives",
  "core_serialization",
  "core_signature",
  "core_time",
  "dialoguer",
  "directories",
- "displaydoc",
  "lazy_static",
  "massa-proto-rs",
  "nom",
  "num",
  "num_enum",
- "rust_decimal",
  "serde",
  "serde_json",
  "serde_with",
@@ -1492,6 +1490,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "core_primitives"
+version = "0.1.0"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+dependencies = [
+ "bitvec",
+ "bs58",
+ "core_hash",
+ "core_serialization",
+ "core_signature",
+ "core_time",
+ "displaydoc",
+ "nom",
+ "num",
+ "num_enum",
+ "rust_decimal",
+ "serde",
+ "serde_with",
+ "thiserror 1.0.69",
+ "transition",
+]
+
+[[package]]
 name = "core_protocol_exports"
 version = "6.0.0"
 dependencies = [
@@ -1577,7 +1597,7 @@ dependencies = [
 [[package]]
 name = "core_serialization"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "displaydoc",
  "nom",
@@ -1589,7 +1609,7 @@ dependencies = [
 [[package]]
 name = "core_signature"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "bs58",
  "core_hash",
@@ -1627,7 +1647,7 @@ dependencies = [
 [[package]]
 name = "core_time"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "core_serialization",
  "displaydoc",
@@ -2402,7 +2422,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33d852cb9b869c2a9b3df2f71a3074817f01e1844f839a144f5fcef059a4eb5d"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3298,7 +3318,7 @@ checksum = "e04d7f318608d35d4b61ddd75cbdaee86b023ebe2bd5a66ee0915f0bf93095a9"
 dependencies = [
  "hermit-abi",
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3588,7 +3608,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc2f4eb4bc735547cfed7c0a4922cbd04a4655978c09b54f1f7b228750664c34"
 dependencies = [
  "cfg-if",
- "windows-targets 0.52.6",
+ "windows-targets 0.48.5",
 ]
 
 [[package]]
@@ -3941,7 +3961,7 @@ dependencies = [
 [[package]]
 name = "mockall_wrap"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=fd4942f31574886c5f1fd6993a61afdb9944118a#fd4942f31574886c5f1fd6993a61afdb9944118a"
+source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
 dependencies = [
  "proc-macro2 1.0.94",
  "quote 1.0.40",
@@ -5114,7 +5134,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5127,7 +5147,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.9.3",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5181,7 +5201,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5864,7 +5884,7 @@ dependencies = [
  "getrandom 0.3.2",
  "once_cell",
  "rustix 1.0.3",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6979,7 +6999,7 @@ version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf221c93e13a30d793f7645a0e7762c55d169dbb0a49671918a2319d289b10bb"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]

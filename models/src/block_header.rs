@@ -117,24 +117,28 @@ impl SecureShareContent for BlockHeader {
     }
 }
 
-impl SecuredHeader {
+impl BlockHeader {
     /// gets the header fitness
     pub fn get_fitness(&self) -> u64 {
-        (self.content.endorsements.len() as u64) + 1
+        (self.endorsements.len() as u64) + 1
     }
-    // TODO: gh-issue #3398
-    #[allow(dead_code)]
-    #[cfg(any(test, feature = "test-exports"))]
-    pub(crate) fn assert_invariants(
-        &self,
-        thread_count: u8,
-        endorsement_count: u32,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        self.content
-            .assert_invariants(thread_count, endorsement_count)?;
-        self.verify_signature(*crate::config::CHAINID)
-            .map_err(|er| format!("{}", er).into())
-    }
+}
+
+// TODO: gh-issue #3398
+/// Checks the invariants of a secured header and its signature
+#[allow(dead_code)]
+#[cfg(any(test, feature = "test-exports"))]
+pub(crate) fn assert_secured_header_invariants(
+    header: &SecuredHeader,
+    thread_count: u8,
+    endorsement_count: u32,
+) -> Result<(), Box<dyn std::error::Error>> {
+    header
+        .content
+        .assert_invariants(thread_count, endorsement_count)?;
+    header
+        .verify_signature(*crate::config::CHAINID)
+        .map_err(|er| format!("{}", er).into())
 }
 
 /// Serializer for `BlockHeader`

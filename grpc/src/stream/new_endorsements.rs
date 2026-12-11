@@ -2,6 +2,7 @@
 
 use crate::error::{match_for_io_error, GrpcError};
 use crate::server::CorePublicGrpc;
+use core_models::mapping_grpc::IntoGrpc;
 use futures_util::StreamExt;
 use proto_rs::massa::api::v1::{self as grpc_api};
 use std::io::ErrorKind;
@@ -71,7 +72,7 @@ pub(crate) async fn new_endorsements(
                                 if let Some(data) = filter.filter_output(core_endorsement, &grpc_config) {
                                     // Send the new endorsement through the channel
                                     if let Err(e) = tx.send(Ok(grpc_api::NewEndorsementsResponse {
-                                        signed_endorsement: Some(data.into())
+                                        signed_endorsement: Some(data.into_grpc())
                                     })).await {
                                         error!("failed to send new endorsement : {}", e);
                                         break;
@@ -180,7 +181,7 @@ pub(crate) async fn new_endorsements_server(
                             if let Some(data) = filter.filter_output(core_endorsement, &grpc_config) {
                                 // Send the new endorsement through the channel
                                 if let Err(e) = tx.send(Ok(grpc_api::NewEndorsementsServerResponse {
-                                    signed_endorsement: Some(data.into())
+                                    signed_endorsement: Some(data.into_grpc())
                                 })).await {
                                     error!("failed to send new endorsement : {}", e);
                                     break;

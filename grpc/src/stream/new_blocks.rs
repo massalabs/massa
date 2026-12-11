@@ -2,6 +2,7 @@
 
 use crate::error::{match_for_io_error, GrpcError};
 use crate::server::CorePublicGrpc;
+use core_models::mapping_grpc::IntoGrpc;
 use futures_util::StreamExt;
 use proto_rs::massa::api::v1::{self as grpc_api};
 use std::io::ErrorKind;
@@ -70,7 +71,7 @@ pub(crate) async fn new_blocks(
                                 if let Some(data) = filters.filter_output(core_block, &grpc_config) {
                                     // Send the new block through the channel
                                     if let Err(e) = tx.send(Ok(grpc_api::NewBlocksResponse {
-                                        signed_block: Some(data.into())
+                                        signed_block: Some(data.into_grpc())
                                     })).await {
                                         error!("failed to send new block : {}", e);
                                         break;
@@ -190,7 +191,7 @@ pub(crate) async fn new_blocks_server(
                                // Send the new block through the channel
                                if let Err(e) = tx
                                    .send(Ok(grpc_api::NewBlocksServerResponse {
-                                       signed_block: Some(data.into()),
+                                       signed_block: Some(data.into_grpc()),
                                    }))
                                    .await
                                {

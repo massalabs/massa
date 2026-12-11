@@ -7,6 +7,7 @@ use core_models::address::Address;
 use core_models::block::BlockGraphStatus;
 use core_models::block_id::BlockId;
 use core_models::config::VERSION;
+use core_models::mapping_grpc::IntoGrpc;
 use core_models::slot::Slot;
 use core_models::stats::ExecutionStats;
 use core_pool_exports::MockPoolController;
@@ -174,7 +175,7 @@ async fn get_slot_transfers_reports_every_requested_slot() {
 
     let response = public_client
         .get_slot_transfers(GetSlotTransfersRequest {
-            slots: vec![slot_a.into(), slot_b.into(), slot_c.into()],
+            slots: vec![slot_a.into_grpc(), slot_b.into_grpc(), slot_c.into_grpc()],
         })
         .await
         .unwrap()

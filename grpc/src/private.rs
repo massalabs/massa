@@ -1,5 +1,6 @@
 // Copyright (c) 2023 MASSA LABS <info@massa.net>
 
+use core_models::mapping_grpc::IntoGrpc;
 use std::net::IpAddr;
 use std::str::FromStr;
 
@@ -305,13 +306,13 @@ pub(crate) fn get_node_status(
         current_cycle_time: Some(native_time(current_cycle_time)),
         next_cycle_time: Some(native_time(next_cycle_time)),
         connected_nodes,
-        last_executed_final_slot: Some(state.final_cursor.into()),
-        last_executed_speculative_slot: Some(state.candidate_cursor.into()),
+        last_executed_final_slot: Some(state.final_cursor.into_grpc()),
+        last_executed_speculative_slot: Some(state.candidate_cursor.into_grpc()),
         final_state_fingerprint: state.final_state_fingerprint.to_string(),
-        consensus_stats: Some(consensus_stats.into()),
+        consensus_stats: Some(consensus_stats.into_grpc()),
         pool_stats: Some(pool_stats),
-        network_stats: Some(network_stats.into()),
-        execution_stats: Some(execution_stats.into()),
+        network_stats: Some(network_stats.into_grpc()),
+        execution_stats: Some(execution_stats.into_grpc()),
         config: Some(config.into()),
         chain_id: grpc.grpc_config.chain_id,
         current_mip_version: grpc.mip_store.get_network_version_current(),

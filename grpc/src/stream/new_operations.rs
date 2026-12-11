@@ -2,6 +2,7 @@
 
 use crate::error::GrpcError;
 use crate::server::CorePublicGrpc;
+use core_models::mapping_grpc::IntoGrpc;
 use futures_util::StreamExt;
 use proto_rs::massa::api::v1::{self as grpc_api};
 use std::{pin::Pin, time::Duration};
@@ -76,7 +77,7 @@ pub(crate) async fn new_operations(
                                 // Check if the operation should be sent
                                 if let Some(data) = filters.filter_output(core_operation, &config) {
                                          // Send the new operation through the channel
-                                         if let Err(e) = tx.send(Ok(grpc_api::NewOperationsResponse {signed_operation: Some(data.into())})).await {
+                                         if let Err(e) = tx.send(Ok(grpc_api::NewOperationsResponse {signed_operation: Some(data.into_grpc())})).await {
                                             error!("failed to send operation : {}", e);
                                             break;
                                         }
@@ -174,7 +175,7 @@ pub(crate) async fn new_operations_server(
                                 // Send the new operation through the channel
                                 if let Err(e) = tx
                                     .send(Ok(grpc_api::NewOperationsServerResponse {
-                                        signed_operation: Some(data.into()),
+                                        signed_operation: Some(data.into_grpc()),
                                     }))
                                     .await
                                 {

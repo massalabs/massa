@@ -101,7 +101,7 @@ impl ExportActiveBlock {
             descendants: Default::default(), // will be computed once the full graph is available
             is_final: self.is_final,
             slot: self.block.content.header.content.slot,
-            fitness: self.block.get_fitness(),
+            fitness: self.block.content.get_fitness(),
             same_thread_parent_creator: None, // will be computed once the full graph is available
         };
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2023 MASSA LABS <info@massa.net>
 
+use core_models::mapping_grpc::{slot_from_grpc, IntoGrpc};
 use std::str::FromStr;
 
 use crate::execution_info::ExecutionInfoForSlot;
@@ -195,12 +196,9 @@ pub fn to_querystate_filter(
             }
             exec::RequestItem::DeferredCallQuote(value) => {
                 Ok(ExecutionQueryRequestItem::DeferredCallQuote {
-                    target_slot: value
-                        .target_slot
-                        .ok_or(ModelsError::ErrorRaised(
-                            "target slot is required".to_string(),
-                        ))?
-                        .into(),
+                    target_slot: slot_from_grpc(value.target_slot.ok_or(
+                        ModelsError::ErrorRaised("target slot is required".to_string()),
+                    )?),
                     max_gas_request: value.max_gas,
                     params_size: value.params_size,
                 })
@@ -209,14 +207,13 @@ pub fn to_querystate_filter(
                 let id = DeferredCallId::from_str(&info.call_id)?;
                 Ok(ExecutionQueryRequestItem::DeferredCallInfo(id))
             }
-            exec::RequestItem::DeferredCallsBySlot(value) => {
-                Ok(ExecutionQueryRequestItem::DeferredCallsBySlot(
+            exec::RequestItem::DeferredCallsBySlot(value) => Ok(
+                ExecutionQueryRequestItem::DeferredCallsBySlot(slot_from_grpc(
                     value
                         .slot
-                        .ok_or(ModelsError::ErrorRaised("slot is required".to_string()))?
-                        .into(),
-                ))
-            }
+                        .ok_or(ModelsError::ErrorRaised("slot is required".to_string()))?,
+                )),
+            ),
         }
     } else {
         Err(ModelsError::ErrorRaised("no filter provided".to_string()))
@@ -232,8 +229,8 @@ pub fn to_event_filter(
         if let Some(filter) = query.filter {
             match filter {
                 grpc_api::sc_execution_events_filter::Filter::SlotRange(slot_range) => {
-                    event_filter.start = slot_range.start_slot.map(|slot| slot.into());
-                    event_filter.end = slot_range.end_slot.map(|slot| slot.into());
+                    event_filter.start = slot_range.start_slot.map(slot_from_grpc);
+                    event_filter.end = slot_range.end_slot.map(slot_from_grpc);
                 }
                 grpc_api::sc_execution_events_filter::Filter::CallerAddress(caller_address) => {
                     event_filter.original_caller_address =
@@ -298,7 +295,7 @@ fn to_execution_query_result(
             grpc_api::execution_query_response_item::ResponseItem::RollCount(result)
         }
         ExecutionQueryResponseItem::Amount(result) => {
-            grpc_api::execution_query_response_item::ResponseItem::Amount(result.into())
+            grpc_api::execution_query_response_item::ResponseItem::Amount(result.into_grpc())
         }
         ExecutionQueryResponseItem::Bytecode(result) => {
             grpc_api::execution_query_response_item::ResponseItem::Bytes(result.0)
@@ -319,8 +316,8 @@ fn to_execution_query_result(
                     entries: result
                         .into_iter()
                         .map(|(slot, amount)| grpc_api::DeferredCreditsEntry {
-                            slot: Some(slot.into()),
-                            amount: Some(amount.into()),
+                            slot: Some(slot.into_grpc()),
+                            amount: Some(amount.into_grpc()),
                         })
                         .collect(),
                 },
@@ -360,10 +357,10 @@ fn to_execution_query_result(
             price,
         ) => grpc_api::execution_query_response_item::ResponseItem::DeferredCallQuote(
             grpc_api::DeferredCallQuoteResponse {
-                target_slot: Some(target_slot.into()),
+                target_slot: Some(target_slot.into_grpc()),
                 max_gas_request,
                 available,
-                price: Some(price.into()),
+                price: Some(price.into_grpc()),
             },
         ),
         ExecutionQueryResponseItem::DeferredCallInfo(call_id, call) => {
@@ -378,7 +375,7 @@ fn to_execution_query_result(
             let arr = ids.into_iter().map(|id| id.to_string()).collect();
             grpc_api::execution_query_response_item::ResponseItem::DeferredCallsBySlot(
                 grpc_api::DeferredCallsBySlotResponse {
-                    slot: Some(slot.into()),
+                    slot: Some(slot.into_grpc()),
                     call_ids: arr,
                 },
             )
@@ -445,7 +442,7 @@ impl From<SlotExecutionOutput> for grpc_model::SlotExecutionOutput {
 impl From<ExecutionOutput> for grpc_model::ExecutionOutput {
     fn from(value: ExecutionOutput) -> Self {
         grpc_model::ExecutionOutput {
-            slot: Some(value.slot.into()),
+            slot: Some(value.slot.into_grpc()),
             block_id: value.block_info.map(|i| i.block_id.to_string()),
             events: value
                 .events
@@ -604,7 +601,7 @@ impl From<ExecutionInfoForSlot> for grpc_api::NewTransfersInfoServerResponse {
             .collect();
 
         grpc_api::NewTransfersInfoServerResponse {
-            slot: Some(value.slot.into()),
+            slot: Some(value.slot.into_grpc()),
             timestamp: value.timestamp.as_millis() as i64,
             block_id: value.opt_block_id.map(|b| b.to_string()),
             #[cfg(feature = "execution-info")]

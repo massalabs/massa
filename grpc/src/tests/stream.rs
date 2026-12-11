@@ -6,6 +6,7 @@ use core_consensus_exports::MockConsensusController;
 #[cfg(feature = "execution-trace")]
 use core_execution_exports::SlotAbiCallStack;
 use core_execution_exports::{ExecutionOutput, MockExecutionController, SlotExecutionOutput};
+use core_models::mapping_grpc::IntoGrpc;
 use core_models::{
     address::Address,
     amount::Amount,
@@ -2038,7 +2039,7 @@ async fn new_slot_transfers_default_finality() {
         .expect("no final transfer response under default finality")
         .unwrap()
         .unwrap();
-    assert_eq!(final_resp.slot, Some(Slot::new(1, 0).into()));
+    assert_eq!(final_resp.slot, Some(Slot::new(1, 0).into_grpc()));
 
     // A CANDIDATE (non-final) trace must ALSO be delivered under the default. Before the fix
     // Unspecified meant final-only and this would time out.
@@ -2051,7 +2052,7 @@ async fn new_slot_transfers_default_finality() {
         .expect("candidate transfer dropped under default finality (issue #5066)")
         .unwrap()
         .unwrap();
-    assert_eq!(cand_resp.slot, Some(Slot::new(1, 1).into()));
+    assert_eq!(cand_resp.slot, Some(Slot::new(1, 1).into_grpc()));
 
     stop_handle.stop();
 }

@@ -97,16 +97,17 @@ core_wallet = { path = "./wallet" }
 core_event_cache = { path = "./event-cache" }
 
 # Generic libraries shared with C-layer and P-layer (https://github.com/massalabs/massa_core)
-core_channel = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
-core_cipher = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
-core_hash = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
-core_logging = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
-core_serialization = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
-core_signature = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
-core_time = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
+core_channel = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_cipher = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_hash = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_logging = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_primitives = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_serialization = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_signature = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_time = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
 # test-only proc-macro: wraps a mockall mock in an Arc so cloned trait-object
 # instances share the same expectations (used by `#[mockall_wrap::wrap]`).
-mockall_wrap = { git = "https://github.com/massalabs/massa_core.git", rev = "fd4942f31574886c5f1fd6993a61afdb9944118a" }
+mockall_wrap = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
 
 # Massa projects dependencies
 proto_rs = { package = "massa-proto-rs", git = "https://github.com/massalabs/massa-proto-rs.git", "rev" = "f3b36ea7f0df92bc4fd2b3661dc3fa8885c5aef3" }
@@ -221,6 +222,7 @@ tikv-jemalloc-sys = { version = "0.7", features = ["unprefixed_malloc_on_support
 # core_cipher = { path = "../massa_core/cipher" }
 # core_hash = { path = "../massa_core/hash" }
 # core_logging = { path = "../massa_core/logging" }
+# core_primitives = { path = "../massa_core/primitives" }
 # core_serialization = { path = "../massa_core/serialization" }
 # core_signature = { path = "../massa_core/signature" }
 # core_time = { path = "../massa_core/time" }

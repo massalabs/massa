@@ -1,3 +1,4 @@
+use core_models::mapping_grpc::IntoGrpc;
 use std::pin::Pin;
 
 #[cfg(feature = "execution-trace")]
@@ -142,7 +143,7 @@ pub(crate) async fn new_slot_transfers(
                                     });
                                 }
                                 let ret = grpc_api::NewSlotTransfersResponse {
-                                    slot: Some(core_slot_execution_trace.slot.into()),
+                                    slot: Some(core_slot_execution_trace.slot.into_grpc()),
                                     transfers: ret_transfers,
                                 };
 

@@ -15,6 +15,7 @@
 #![warn(missing_docs)]
 #![warn(unused_crate_dependencies)]
 
+use core_models::mapping_grpc::IntoGrpc;
 use core_models::slot::Slot;
 use error::GrpcError;
 use proto_rs::massa::model::v1 as grpc_model;
@@ -107,7 +108,7 @@ struct EndorsementDraw {
 impl From<SlotDraw> for grpc_model::SlotDraw {
     fn from(value: SlotDraw) -> Self {
         grpc_model::SlotDraw {
-            slot: value.slot.map(Into::into),
+            slot: value.slot.map(IntoGrpc::into_grpc),
             block_producer: value.block_producer,
             endorsement_draws: value
                 .endorsement_draws

@@ -16,6 +16,13 @@ use crate::types::SetOrKeep;
 use core_time::CoreTime;
 use proto_rs::massa::model::v1 as grpc_model;
 
+/// Conversion of the base models of core_primitives into their gRPC type: `From` cannot be
+/// implemented here as neither type is defined in this crate (orphan rule)
+pub trait IntoGrpc<T> {
+    /// Converts `self` into the gRPC type
+    fn into_grpc(self) -> T;
+}
+
 /// Converts a `CoreTime` into a gRPC `NativeTime` (core_time is shared through massa_core and
 /// does not depend on massa-proto-rs, so it cannot provide the `From` impl itself)
 pub fn native_time(time: CoreTime) -> grpc_model::NativeTime {
@@ -35,27 +42,29 @@ pub fn to_denunciation_index(
     {
         grpc_model::denunciation_index::Entry::BlockHeader(block_header) => {
             Ok(DenunciationIndex::BlockHeader {
-                slot: block_header
-                    .slot
-                    .ok_or_else(|| ModelsError::ErrorRaised("no slot found".to_string()))?
-                    .into(),
+                slot: slot_from_grpc(
+                    block_header
+                        .slot
+                        .ok_or_else(|| ModelsError::ErrorRaised("no slot found".to_string()))?,
+                ),
             })
         }
         grpc_model::denunciation_index::Entry::Endorsement(endorsement) => {
             Ok(DenunciationIndex::Endorsement {
-                slot: endorsement
-                    .slot
-                    .ok_or_else(|| ModelsError::ErrorRaised("no slot found".to_string()))?
-                    .into(),
+                slot: slot_from_grpc(
+                    endorsement
+                        .slot
+                        .ok_or_else(|| ModelsError::ErrorRaised("no slot found".to_string()))?,
+                ),
                 index: endorsement.index,
             })
         }
     }
 }
 
-impl From<Amount> for grpc_model::NativeAmount {
-    fn from(value: Amount) -> Self {
-        let (mantissa, scale) = value.to_mantissa_scale();
+impl IntoGrpc<grpc_model::NativeAmount> for Amount {
+    fn into_grpc(self) -> grpc_model::NativeAmount {
+        let (mantissa, scale) = self.to_mantissa_scale();
         grpc_model::NativeAmount { mantissa, scale }
     }
 }
@@ -63,7 +72,7 @@ impl From<Amount> for grpc_model::NativeAmount {
 impl From<Block> for grpc_model::Block {
     fn from(value: Block) -> Self {
         grpc_model::Block {
-            header: Some(value.header.into()),
+            header: Some(value.header.into_grpc()),
             operations: value
                 .operations
                 .into_iter()
@@ -91,10 +100,14 @@ impl From<BlockGraphStatus> for i32 {
 
 impl From<BlockHeader> for grpc_model::BlockHeader {
     fn from(value: BlockHeader) -> Self {
-        let res = value.endorsements.into_iter().map(|e| e.into()).collect();
+        let res = value
+            .endorsements
+            .into_iter()
+            .map(|e| e.into_grpc())
+            .collect();
 
         grpc_model::BlockHeader {
-            slot: Some(value.slot.into()),
+            slot: Some(value.slot.into_grpc()),
             parents: value
                 .parents
                 .into_iter()
@@ -113,42 +126,42 @@ impl From<BlockHeader> for grpc_model::BlockHeader {
 impl From<FilledBlock> for grpc_model::FilledBlock {
     fn from(value: FilledBlock) -> Self {
         grpc_model::FilledBlock {
-            header: Some(value.header.into()),
+            header: Some(value.header.into_grpc()),
             operations: value
                 .operations
                 .into_iter()
                 .map(|tuple| grpc_model::FilledOperationEntry {
                     operation_id: tuple.0.to_string(),
-                    operation: tuple.1.map(|op| op.into()),
+                    operation: tuple.1.map(|op| op.into_grpc()),
                 })
                 .collect(),
         }
     }
 }
 
-impl From<SecureShareBlock> for grpc_model::SignedBlock {
-    fn from(value: SecureShareBlock) -> Self {
-        let serialized_size = value.serialized_size() as u64;
+impl IntoGrpc<grpc_model::SignedBlock> for SecureShareBlock {
+    fn into_grpc(self) -> grpc_model::SignedBlock {
+        let serialized_size = self.serialized_size() as u64;
         grpc_model::SignedBlock {
-            content: Some(value.content.into()),
-            signature: value.signature.to_string(),
-            content_creator_pub_key: value.content_creator_pub_key.to_string(),
-            content_creator_address: value.content_creator_address.to_string(),
-            secure_hash: value.id.to_string(),
+            content: Some(self.content.into()),
+            signature: self.signature.to_string(),
+            content_creator_pub_key: self.content_creator_pub_key.to_string(),
+            content_creator_address: self.content_creator_address.to_string(),
+            secure_hash: self.id.to_string(),
             serialized_size,
         }
     }
 }
 
-impl From<SecuredHeader> for grpc_model::SignedBlockHeader {
-    fn from(value: SecuredHeader) -> Self {
-        let serialized_size = value.serialized_size() as u64;
+impl IntoGrpc<grpc_model::SignedBlockHeader> for SecuredHeader {
+    fn into_grpc(self) -> grpc_model::SignedBlockHeader {
+        let serialized_size = self.serialized_size() as u64;
         grpc_model::SignedBlockHeader {
-            content: Some(value.content.into()),
-            signature: value.signature.to_string(),
-            content_creator_pub_key: value.content_creator_pub_key.to_string(),
-            content_creator_address: value.content_creator_address.to_string(),
-            secure_hash: value.id.to_string(),
+            content: Some(self.content.into()),
+            signature: self.signature.to_string(),
+            content_creator_pub_key: self.content_creator_pub_key.to_string(),
+            content_creator_address: self.content_creator_address.to_string(),
+            secure_hash: self.id.to_string(),
             serialized_size,
         }
     }
@@ -157,38 +170,38 @@ impl From<SecuredHeader> for grpc_model::SignedBlockHeader {
 impl From<Endorsement> for grpc_model::Endorsement {
     fn from(value: Endorsement) -> Self {
         grpc_model::Endorsement {
-            slot: Some(value.slot.into()),
+            slot: Some(value.slot.into_grpc()),
             index: value.index,
             endorsed_block: value.endorsed_block.to_string(),
         }
     }
 }
 
-impl From<SecureShareEndorsement> for grpc_model::SignedEndorsement {
-    fn from(value: SecureShareEndorsement) -> Self {
-        let serialized_size = value.serialized_size() as u64;
+impl IntoGrpc<grpc_model::SignedEndorsement> for SecureShareEndorsement {
+    fn into_grpc(self) -> grpc_model::SignedEndorsement {
+        let serialized_size = self.serialized_size() as u64;
         grpc_model::SignedEndorsement {
-            content: Some(value.content.into()),
-            signature: value.signature.to_string(),
-            content_creator_pub_key: value.content_creator_pub_key.to_string(),
-            content_creator_address: value.content_creator_address.to_string(),
-            secure_hash: value.id.to_string(),
+            content: Some(self.content.into()),
+            signature: self.signature.to_string(),
+            content_creator_pub_key: self.content_creator_pub_key.to_string(),
+            content_creator_address: self.content_creator_address.to_string(),
+            secure_hash: self.id.to_string(),
             serialized_size,
         }
     }
 }
 
-impl From<OperationType> for grpc_model::OperationType {
-    fn from(operation_type: OperationType) -> grpc_model::OperationType {
+impl IntoGrpc<grpc_model::OperationType> for OperationType {
+    fn into_grpc(self) -> grpc_model::OperationType {
         let mut grpc_operation_type = grpc_model::OperationType::default();
-        match operation_type {
+        match self {
             OperationType::Transaction {
                 recipient_address,
                 amount,
             } => {
                 let transaction = grpc_model::Transaction {
                     recipient_address: recipient_address.to_string(),
-                    amount: Some(amount.into()),
+                    amount: Some(amount.into_grpc()),
                 };
                 grpc_operation_type.r#type =
                     Some(grpc_model::operation_type::Type::Transaction(transaction));
@@ -233,7 +246,7 @@ impl From<OperationType> for grpc_model::OperationType {
                     target_function: target_func,
                     parameter: param,
                     max_gas,
-                    coins: Some(coins.into()),
+                    coins: Some(coins.into_grpc()),
                 };
                 grpc_operation_type.r#type =
                     Some(grpc_model::operation_type::Type::CallSc(call_sc));
@@ -244,19 +257,19 @@ impl From<OperationType> for grpc_model::OperationType {
     }
 }
 
-impl From<Operation> for grpc_model::Operation {
-    fn from(op: Operation) -> Self {
+impl IntoGrpc<grpc_model::Operation> for Operation {
+    fn into_grpc(self) -> grpc_model::Operation {
         grpc_model::Operation {
-            fee: Some(op.fee.into()),
-            expire_period: op.expire_period,
-            op: Some(op.op.into()),
+            fee: Some(self.fee.into_grpc()),
+            expire_period: self.expire_period,
+            op: Some(self.op.into_grpc()),
         }
     }
 }
 
-impl From<OperationType> for grpc_model::OpType {
-    fn from(value: OperationType) -> Self {
-        match value {
+impl IntoGrpc<grpc_model::OpType> for OperationType {
+    fn into_grpc(self) -> grpc_model::OpType {
+        match self {
             OperationType::Transaction { .. } => grpc_model::OpType::Transaction,
             OperationType::RollBuy { .. } => grpc_model::OpType::RollBuy,
             OperationType::RollSell { .. } => grpc_model::OpType::RollSell,
@@ -266,43 +279,42 @@ impl From<OperationType> for grpc_model::OpType {
     }
 }
 
-impl From<SecureShareOperation> for grpc_model::SignedOperation {
-    fn from(value: SecureShareOperation) -> Self {
+impl IntoGrpc<grpc_model::SignedOperation> for SecureShareOperation {
+    fn into_grpc(self) -> grpc_model::SignedOperation {
         grpc_model::SignedOperation {
-            serialized_size: value.serialized_size() as u64,
-            content: Some(value.content.into()),
-            signature: value.signature.to_string(),
-            content_creator_pub_key: value.content_creator_pub_key.to_string(),
-            content_creator_address: value.content_creator_address.to_string(),
-            secure_hash: value.id.to_string(),
+            serialized_size: self.serialized_size() as u64,
+            content: Some(self.content.into_grpc()),
+            signature: self.signature.to_string(),
+            content_creator_pub_key: self.content_creator_pub_key.to_string(),
+            content_creator_address: self.content_creator_address.to_string(),
+            secure_hash: self.id.to_string(),
         }
     }
 }
 
-impl From<IndexedSlot> for grpc_model::IndexedSlot {
-    fn from(s: IndexedSlot) -> Self {
+impl IntoGrpc<grpc_model::IndexedSlot> for IndexedSlot {
+    fn into_grpc(self) -> grpc_model::IndexedSlot {
         grpc_model::IndexedSlot {
-            index: s.index as u64,
-            slot: Some(s.slot.into()),
+            index: self.index as u64,
+            slot: Some(self.slot.into_grpc()),
         }
     }
 }
 
-impl From<Slot> for grpc_model::Slot {
-    fn from(s: Slot) -> Self {
+impl IntoGrpc<grpc_model::Slot> for Slot {
+    fn into_grpc(self) -> grpc_model::Slot {
         grpc_model::Slot {
-            period: s.period,
-            thread: s.thread as u32,
+            period: self.period,
+            thread: self.thread as u32,
         }
     }
 }
 
-impl From<grpc_model::Slot> for Slot {
-    fn from(s: grpc_model::Slot) -> Self {
-        Slot {
-            period: s.period,
-            thread: s.thread as u8,
-        }
+/// Converts a gRPC `Slot` into a `Slot`
+pub fn slot_from_grpc(s: grpc_model::Slot) -> Slot {
+    Slot {
+        period: s.period,
+        thread: s.thread as u8,
     }
 }
 
@@ -318,7 +330,7 @@ impl From<SCOutputEvent> for grpc_model::ScExecutionEvent {
 impl From<EventExecutionContext> for grpc_model::ScExecutionEventContext {
     fn from(value: EventExecutionContext) -> Self {
         Self {
-            origin_slot: Some(value.slot.into()),
+            origin_slot: Some(value.slot.into_grpc()),
             block_id: value.block.map(|id| id.to_string()),
             index_in_slot: value.index_in_slot,
             call_stack: value
@@ -346,14 +358,14 @@ impl From<DenunciationIndex> for grpc_model::DenunciationIndex {
                 DenunciationIndex::BlockHeader { slot } => {
                     grpc_model::denunciation_index::Entry::BlockHeader(
                         grpc_model::DenunciationBlockHeader {
-                            slot: Some(slot.into()),
+                            slot: Some(slot.into_grpc()),
                         },
                     )
                 }
                 DenunciationIndex::Endorsement { slot, index } => {
                     grpc_model::denunciation_index::Entry::Endorsement(
                         grpc_model::DenunciationEndorsement {
-                            slot: Some(slot.into()),
+                            slot: Some(slot.into_grpc()),
                             index,
                         },
                     )
@@ -373,44 +385,44 @@ impl From<CompactConfig> for grpc_model::CompactConfig {
             delta_f0: value.delta_f0,
             operation_validity_periods: value.operation_validity_periods,
             periods_per_cycle: value.periods_per_cycle,
-            block_reward: Some(value.block_reward.into()),
-            roll_price: Some(value.roll_price.into()),
+            block_reward: Some(value.block_reward.into_grpc()),
+            roll_price: Some(value.roll_price.into_grpc()),
             max_block_size: value.max_block_size,
         }
     }
 }
 
-impl From<ConsensusStats> for grpc_model::ConsensusStats {
-    fn from(value: ConsensusStats) -> Self {
+impl IntoGrpc<grpc_model::ConsensusStats> for ConsensusStats {
+    fn into_grpc(self) -> grpc_model::ConsensusStats {
         grpc_model::ConsensusStats {
-            start_timespan: Some(native_time(value.start_timespan)),
-            end_timespan: Some(native_time(value.end_timespan)),
-            final_block_count: value.final_block_count,
-            stale_block_count: value.stale_block_count,
-            clique_count: value.clique_count,
+            start_timespan: Some(native_time(self.start_timespan)),
+            end_timespan: Some(native_time(self.end_timespan)),
+            final_block_count: self.final_block_count,
+            stale_block_count: self.stale_block_count,
+            clique_count: self.clique_count,
         }
     }
 }
 
-impl From<ExecutionStats> for grpc_model::ExecutionStats {
-    fn from(value: ExecutionStats) -> Self {
+impl IntoGrpc<grpc_model::ExecutionStats> for ExecutionStats {
+    fn into_grpc(self) -> grpc_model::ExecutionStats {
         grpc_model::ExecutionStats {
-            time_window_start: Some(native_time(value.time_window_start)),
-            time_window_end: Some(native_time(value.time_window_end)),
-            final_block_count: value.final_block_count as u64,
-            final_executed_operations_count: value.final_executed_operations_count as u64,
+            time_window_start: Some(native_time(self.time_window_start)),
+            time_window_end: Some(native_time(self.time_window_end)),
+            final_block_count: self.final_block_count as u64,
+            final_executed_operations_count: self.final_executed_operations_count as u64,
         }
     }
 }
 
-impl From<NetworkStats> for grpc_model::NetworkStats {
-    fn from(value: NetworkStats) -> Self {
+impl IntoGrpc<grpc_model::NetworkStats> for NetworkStats {
+    fn into_grpc(self) -> grpc_model::NetworkStats {
         grpc_model::NetworkStats {
-            in_connection_count: value.in_connection_count,
-            out_connection_count: value.out_connection_count,
-            known_peer_count: value.known_peer_count,
-            banned_peer_count: value.banned_peer_count,
-            active_node_count: value.active_node_count,
+            in_connection_count: self.in_connection_count,
+            out_connection_count: self.out_connection_count,
+            known_peer_count: self.known_peer_count,
+            banned_peer_count: self.banned_peer_count,
+            active_node_count: self.active_node_count,
         }
     }
 }
@@ -422,7 +434,7 @@ impl From<Denunciation> for grpc_model::Denunciation {
                 entry: Some(grpc_model::denunciation::Entry::Endorsement(
                     grpc_model::EndorsementDenunciation {
                         public_key: de.get_public_key().to_string(),
-                        slot: Some((*de.get_slot()).into()),
+                        slot: Some((*de.get_slot()).into_grpc()),
                         index: *de.get_index(),
                         hash_1: de.get_hash_1().to_string(),
                         hash_2: de.get_hash_2().to_string(),
@@ -435,7 +447,7 @@ impl From<Denunciation> for grpc_model::Denunciation {
                 entry: Some(grpc_model::denunciation::Entry::BlockHeader(
                     grpc_model::BlockHeaderDenunciation {
                         public_key: db.get_public_key().to_string(),
-                        slot: Some((*db.get_slot()).into()),
+                        slot: Some((*db.get_slot()).into_grpc()),
                         hash_1: db.get_hash_1().to_string(),
                         hash_2: db.get_hash_2().to_string(),
                         signature_1: db.get_signature_1().to_string(),
@@ -450,16 +462,16 @@ impl From<Denunciation> for grpc_model::Denunciation {
 impl From<AsyncMessage> for grpc_model::AsyncMessage {
     fn from(value: AsyncMessage) -> Self {
         grpc_model::AsyncMessage {
-            emission_slot: Some(value.emission_slot.into()),
+            emission_slot: Some(value.emission_slot.into_grpc()),
             emission_index: value.emission_index,
             sender: value.sender.to_string(),
             destination: value.destination.to_string(),
             handler: value.function.to_string(),
             max_gas: value.max_gas,
-            fee: Some(value.fee.into()),
-            coins: Some(value.coins.into()),
-            validity_start: Some(value.validity_start.into()),
-            validity_end: Some(value.validity_start.into()),
+            fee: Some(value.fee.into_grpc()),
+            coins: Some(value.coins.into_grpc()),
+            validity_start: Some(value.validity_start.into_grpc()),
+            validity_end: Some(value.validity_start.into_grpc()),
             data: value.function_params,
             trigger: value.trigger.map(|trigger| trigger.into()),
             can_be_executed: value.can_be_executed,
@@ -473,7 +485,7 @@ impl From<AsyncMessageUpdate> for grpc_model::AsyncMessageUpdate {
         grpc_model::AsyncMessageUpdate {
             emission_slot: match value.emission_slot {
                 SetOrKeep::Set(value) => Some(grpc_model::SetOrKeepSlot {
-                    change: Some(grpc_model::set_or_keep_slot::Change::Set(value.into())),
+                    change: Some(grpc_model::set_or_keep_slot::Change::Set(value.into_grpc())),
                 }),
                 SetOrKeep::Keep => Some(grpc_model::SetOrKeepSlot {
                     change: Some(grpc_model::set_or_keep_slot::Change::Keep(
@@ -559,7 +571,7 @@ impl From<AsyncMessageUpdate> for grpc_model::AsyncMessageUpdate {
             },
             validity_start: match value.validity_start {
                 SetOrKeep::Set(value) => Some(grpc_model::SetOrKeepSlot {
-                    change: Some(grpc_model::set_or_keep_slot::Change::Set(value.into())),
+                    change: Some(grpc_model::set_or_keep_slot::Change::Set(value.into_grpc())),
                 }),
                 SetOrKeep::Keep => Some(grpc_model::SetOrKeepSlot {
                     change: Some(grpc_model::set_or_keep_slot::Change::Keep(
@@ -569,7 +581,7 @@ impl From<AsyncMessageUpdate> for grpc_model::AsyncMessageUpdate {
             },
             validity_end: match value.validity_end {
                 SetOrKeep::Set(value) => Some(grpc_model::SetOrKeepSlot {
-                    change: Some(grpc_model::set_or_keep_slot::Change::Set(value.into())),
+                    change: Some(grpc_model::set_or_keep_slot::Change::Set(value.into_grpc())),
                 }),
                 SetOrKeep::Keep => Some(grpc_model::SetOrKeepSlot {
                     change: Some(grpc_model::set_or_keep_slot::Change::Keep(

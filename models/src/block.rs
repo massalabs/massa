@@ -402,20 +402,10 @@ impl Deserializer<Block> for BlockDeserializer {
     }
 }
 
-impl SecureShareBlock {
-    /// size in bytes of the whole block
-    pub fn bytes_count(&self) -> u64 {
-        self.serialized_data.len() as u64
-    }
-
-    /// true if given operation is included in the block
-    pub fn contains_operation(&self, op: SecureShareOperation) -> bool {
-        self.content.operations.contains(&op.id)
-    }
-
+impl Block {
     /// returns the fitness of the block
     pub fn get_fitness(&self) -> u64 {
-        self.content.header.get_fitness()
+        self.header.content.get_fitness()
     }
 }
 
@@ -611,11 +601,12 @@ mod test {
             ed.verify_signature(*CHAINID).unwrap();
         }
 
-        res_block
-            .content
-            .header
-            .assert_invariants(THREAD_COUNT, ENDORSEMENT_COUNT)
-            .unwrap();
+        crate::block_header::assert_secured_header_invariants(
+            &res_block.content.header,
+            THREAD_COUNT,
+            ENDORSEMENT_COUNT,
+        )
+        .unwrap();
     }
 
     #[test]
@@ -725,11 +716,12 @@ mod test {
                 .deserialize::<DeserializeError>(&ser_block)
                 .unwrap();
 
-        res_block
-            .content
-            .header
-            .assert_invariants(THREAD_COUNT, ENDORSEMENT_COUNT)
-            .unwrap();
+        crate::block_header::assert_secured_header_invariants(
+            &res_block.content.header,
+            THREAD_COUNT,
+            ENDORSEMENT_COUNT,
+        )
+        .unwrap();
 
         // check equality
 
@@ -1072,10 +1064,12 @@ mod test {
                 .deserialize::<DeserializeError>(&ser_block)
                 .unwrap();
 
-        res.content
-            .header
-            .assert_invariants(THREAD_COUNT, ENDORSEMENT_COUNT)
-            .unwrap();
+        crate::block_header::assert_secured_header_invariants(
+            &res.content.header,
+            THREAD_COUNT,
+            ENDORSEMENT_COUNT,
+        )
+        .unwrap();
     }
     #[test]
     #[serial]

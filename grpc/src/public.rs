@@ -18,7 +18,7 @@ use core_models::block_id::BlockId;
 use core_models::config::CompactConfig;
 use core_models::datastore::DatastoreDeserializer;
 use core_models::endorsement::{EndorsementId, SecureShareEndorsement};
-use core_models::mapping_grpc::native_time;
+use core_models::mapping_grpc::{native_time, slot_from_grpc, IntoGrpc};
 use core_models::operation::{OperationId, SecureShareOperation};
 use core_models::prehash::{PreHashMap, PreHashSet};
 use core_models::slot::Slot;
@@ -402,7 +402,7 @@ pub(crate) fn get_endorsements(
                 .into_iter()
                 .map(|block_id| block_id.to_string())
                 .collect(),
-            endorsement: Some(endorsement.into()),
+            endorsement: Some(endorsement.into_grpc()),
         });
     }
 
@@ -558,7 +558,7 @@ pub(crate) fn get_slot_transfers(
         // executions of the same slot (a re-execution between two separate reads).
         let (abi_calls, direct_transfers) = grpc
             .execution_controller
-            .get_slot_abi_call_stack_and_transfers(slot.clone().into());
+            .get_slot_abi_call_stack_and_transfers(slot_from_grpc(slot));
         if let Some(abi_calls) = abi_calls {
             // flatten & filter transfer trace in asc_call_stacks
 
@@ -674,7 +674,7 @@ pub(crate) fn get_slot_abi_call_stacks(
     for slot in slots {
         let call_stack_ = grpc
             .execution_controller
-            .get_slot_abi_call_stack(slot.into());
+            .get_slot_abi_call_stack(slot_from_grpc(slot));
 
         let mut slot_abi_call_stacks = SlotAbiCallStacks {
             asc_call_stacks: vec![],
@@ -791,7 +791,7 @@ pub(crate) fn get_operations(
                 thread: secure_share_operation
                     .content_creator_address
                     .get_thread(grpc.grpc_config.thread_count) as u32,
-                operation: Some(secure_share_operation.into()),
+                operation: Some(secure_share_operation.into_grpc()),
                 block_ids: block_ids.into_iter().map(|id| id.to_string()).collect(),
             }
         })
@@ -874,8 +874,8 @@ pub(crate) fn get_selector_draws(
                         )));
                     }
 
-                    let start_slot: Option<Slot> = s_range.start_slot.map(|s| s.into());
-                    let end_slot: Option<Slot> = s_range.end_slot.map(|s| s.into());
+                    let start_slot: Option<Slot> = s_range.start_slot.map(slot_from_grpc);
+                    let end_slot: Option<Slot> = s_range.end_slot.map(slot_from_grpc);
 
                     let slot_range = SlotRange {
                         start_slot,
@@ -1000,12 +1000,12 @@ pub(crate) fn get_status(
         current_cycle,
         current_cycle_time: Some(native_time(current_cycle_time)),
         next_cycle_time: Some(native_time(next_cycle_time)),
-        last_executed_final_slot: Some(state.final_cursor.into()),
-        last_executed_speculative_slot: Some(state.candidate_cursor.into()),
+        last_executed_final_slot: Some(state.final_cursor.into_grpc()),
+        last_executed_speculative_slot: Some(state.candidate_cursor.into_grpc()),
         final_state_fingerprint: state.final_state_fingerprint.to_string(),
         config: Some(config.into()),
         chain_id: grpc.grpc_config.chain_id,
-        minimal_fees: Some(grpc.grpc_config.minimal_fees.into()),
+        minimal_fees: Some(grpc.grpc_config.minimal_fees.into_grpc()),
         current_mip_version,
         max_datastore_keys_query: grpc.grpc_config.max_datastore_keys_queries,
     };
@@ -1071,8 +1071,8 @@ pub(crate) fn query_state(
         });
 
     Ok(grpc_api::QueryStateResponse {
-        final_cursor: Some(response.final_cursor.into()),
-        candidate_cursor: Some(response.candidate_cursor.into()),
+        final_cursor: Some(response.final_cursor.into_grpc()),
+        candidate_cursor: Some(response.candidate_cursor.into_grpc()),
         final_state_fingerprint: response.final_state_fingerprint.to_string(),
         responses: response
             .responses
@@ -1140,8 +1140,8 @@ pub(crate) fn search_blocks(
                         )));
                     }
 
-                    let start_slot: Option<Slot> = s_range.start_slot.map(|s| s.into());
-                    let end_slot: Option<Slot> = s_range.end_slot.map(|s| s.into());
+                    let start_slot: Option<Slot> = s_range.start_slot.map(slot_from_grpc);
+                    let end_slot: Option<Slot> = s_range.end_slot.map(slot_from_grpc);
 
                     let slot_range = SlotRange {
                         start_slot,
