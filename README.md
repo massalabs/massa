@@ -75,8 +75,8 @@ The Massa License terms can be found here: [LICENSE.md](LICENSE.md)
 ## Initial distribution files
 
 The following initial distribution files:
-* `massa-node/base_config/initial_ledger.json`
-* `massa-node/base_config/deferred_credits.json`
-* `massa-node/base_config/initial_rolls.json`
+* `node/base_config/initial_ledger.json`
+* `node/base_config/deferred_credits.json`
+* `node/base_config/initial_rolls.json`
 
 Are copied from `https://github.com/Massa-Foundation/genesis-ledger/tree/main/node_initial_setup` at commit hash `9bb16c286d2bdc830490bd0af70571207d34921c`.

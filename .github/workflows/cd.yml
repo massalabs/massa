@@ -137,11 +137,11 @@ jobs:
 
           cp -v "../$MASSA_NODE_PATH" massa-node/massa-node
           cp -v "../$MASSA_CLIENT_PATH" massa-client/massa-client
-          cp -rv ../massa-node/config massa-node/config
-          cp -rv ../massa-node/base_config massa-node/base_config
-          cp -rv ../massa-node/storage massa-node/storage
-          cp -rv ../massa-client/config massa-client/config
-          cp -rv ../massa-client/base_config massa-client/base_config
+          cp -rv ../node/config massa-node/config
+          cp -rv ../node/base_config massa-node/base_config
+          cp -rv ../node/storage massa-node/storage
+          cp -rv ../client/config massa-client/config
+          cp -rv ../client/base_config massa-client/base_config
           cd ..
           archive="massa_${GITHUB_REF_NAME//\//-}_${{ matrix.name }}"
           if [[ "${{ matrix.os }}" == "windows-latest" ]]

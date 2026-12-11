@@ -1,48 +1,40 @@
 [workspace]
 members = [
-  "massa-api",
-  "massa-api-exports",
-  "massa-async-pool",
-  "massa-bootstrap",
-  "massa-client",
-  "massa-cipher",
-  "massa-consensus-exports",
-  "massa-consensus-worker",
-  "massa-db-exports",
-  "massa-db-worker",
-  "massa-executed-ops",
-  "massa-execution-exports",
-  "massa-execution-worker",
-  "massa-factory-exports",
-  "massa-factory-worker",
-  "massa-channel",
-  "massa-hash",
-  "massa-logging",
-  "massa-metrics",
-  "massa-models",
-  "massa-node",
-  "massa-sdk",
-  "massa-storage",
-  "massa-pool-worker",
-  "massa-pool-exports",
-  "massa-protocol-exports",
-  "massa-protocol-worker",
-  "massa-module-cache",
-  "massa-serialization",
-  "massa-signature",
-  "massa-test-framework",
-  "massa-time",
-  "massa-wallet",
-  "massa-ledger-worker",
-  "massa-ledger-exports",
-  "massa-final-state",
-  "massa-pos-exports",
-  "massa-pos-worker",
-  "massa-versioning",
-  "massa-grpc",
-  "massa-xtask",
-  "massa-event-cache",
-  "massa-mockall-wrap",
+  "api",
+  "api-exports",
+  "async-pool",
+  "bootstrap",
+  "client",
+  "consensus-exports",
+  "consensus-worker",
+  "db-exports",
+  "db-worker",
+  "executed-ops",
+  "execution-exports",
+  "execution-worker",
+  "factory-exports",
+  "factory-worker",
+  "metrics",
+  "models",
+  "node",
+  "sdk",
+  "storage",
+  "pool-worker",
+  "pool-exports",
+  "protocol-exports",
+  "protocol-worker",
+  "module-cache",
+  "test-framework",
+  "wallet",
+  "ledger-worker",
+  "ledger-exports",
+  "final-state",
+  "pos-exports",
+  "pos-worker",
+  "versioning",
+  "grpc",
+  "xtask",
+  "event-cache",
 ]
 resolver = "2"
 
@@ -63,66 +55,68 @@ lto = true           # Enables Link Time Optimization, enabling more aggressive 
 # # Features
 #
 # * test-exports: enable some tests specific exports.
-# Usage: add test-exports = ["massa_crate/test-exports", ...] to dev-dependencies to use test specific functions avaible in massa-crate.
+# Usage: add test-exports = ["core_crate/test-exports", ...] to dev-dependencies to use test specific functions available in the crate.
 # Do not add as a regular dependency. Never.
 #
 # * sandbox: for testing purpose, genesis timestamps is set as now + 9 seconds.
 # The saved snapshot can then be used to restart the network from the snapshot.
 [workspace.dependencies]
 # Internal packages
-massa_api = { path = "./massa-api" }
-massa_api_exports = { path = "./massa-api-exports" }
-massa_async_pool = { path = "./massa-async-pool" }
-massa_bootstrap = { path = "./massa-bootstrap" }
-massa_channel = { path = "./massa-channel" }
-massa_cipher = { path = "./massa-cipher" }
-massa_consensus_exports = { path = "./massa-consensus-exports" }
-massa_consensus_worker = { path = "./massa-consensus-worker" }
-massa_db_exports = { path = "./massa-db-exports" }
-massa_db_worker = { path = "./massa-db-worker" }
-massa_deferred_calls = { path = "./massa-deferred-calls" }
-massa_executed_ops = { path = "./massa-executed-ops" }
-massa_execution_exports = { path = "./massa-execution-exports" }
-massa_execution_worker = { path = "./massa-execution-worker" }
-massa_factory_exports = { path = "./massa-factory-exports" }
-massa_factory_worker = { path = "./massa-factory-worker" }
-massa_final_state = { path = "./massa-final-state" }
-massa_grpc = { path = "./massa-grpc" }
-massa_hash = { path = "./massa-hash" }
-massa_ledger_exports = { path = "./massa-ledger-exports" }
-massa_ledger_worker = { path = "./massa-ledger-worker" }
-massa_logging = { path = "./massa-logging" }
-massa_metrics = { path = "./massa-metrics" }
-massa_models = { path = "./massa-models" }
-massa_module_cache = { path = "./massa-module-cache" }
-massa_pool_exports = { path = "./massa-pool-exports" }
-massa_pool_worker = { path = "./massa-pool-worker" }
-massa_pos_exports = { path = "./massa-pos-exports" }
-massa_pos_worker = { path = "./massa-pos-worker" }
-massa_protocol_exports = { path = "./massa-protocol-exports" }
-massa_protocol_worker = { path = "./massa-protocol-worker" }
-massa_sdk = { path = "./massa-sdk" }
-massa_serialization = { path = "./massa-serialization" }
-massa_signature = { path = "./massa-signature" }
-massa_storage = { path = "./massa-storage" }
-massa_test_framework = { path = "./massa-test-framework" }
-massa_time = { path = "./massa-time" }
-massa_versioning = { path = "./massa-versioning" }
-massa_wallet = { path = "./massa-wallet" }
-massa_event_cache = { path = "./massa-event-cache" }
+core_api = { path = "./api" }
+core_api_exports = { path = "./api-exports" }
+core_async_pool = { path = "./async-pool" }
+core_bootstrap = { path = "./bootstrap" }
+core_consensus_exports = { path = "./consensus-exports" }
+core_consensus_worker = { path = "./consensus-worker" }
+core_db_exports = { path = "./db-exports" }
+core_db_worker = { path = "./db-worker" }
+core_deferred_calls = { path = "./deferred-calls" }
+core_executed_ops = { path = "./executed-ops" }
+core_execution_exports = { path = "./execution-exports" }
+core_execution_worker = { path = "./execution-worker" }
+core_factory_exports = { path = "./factory-exports" }
+core_factory_worker = { path = "./factory-worker" }
+core_final_state = { path = "./final-state" }
+core_grpc = { path = "./grpc" }
+core_ledger_exports = { path = "./ledger-exports" }
+core_ledger_worker = { path = "./ledger-worker" }
+core_metrics = { path = "./metrics" }
+core_models = { path = "./models" }
+core_module_cache = { path = "./module-cache" }
+core_pool_exports = { path = "./pool-exports" }
+core_pool_worker = { path = "./pool-worker" }
+core_pos_exports = { path = "./pos-exports" }
+core_pos_worker = { path = "./pos-worker" }
+core_protocol_exports = { path = "./protocol-exports" }
+core_protocol_worker = { path = "./protocol-worker" }
+core_sdk = { path = "./sdk" }
+core_storage = { path = "./storage" }
+core_test_framework = { path = "./test-framework" }
+core_versioning = { path = "./versioning" }
+core_wallet = { path = "./wallet" }
+core_event_cache = { path = "./event-cache" }
 
+# Generic libraries shared with C-layer and P-layer (https://github.com/massalabs/massa_core)
+core_channel = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_cipher = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_hash = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_logging = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_primitives = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_serialization = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_signature = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
+core_time = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
 # test-only proc-macro: wraps a mockall mock in an Arc so cloned trait-object
 # instances share the same expectations (used by `#[mockall_wrap::wrap]`).
-mockall_wrap = { path = "./massa-mockall-wrap" }
+mockall_wrap = { git = "https://github.com/massalabs/massa_core.git", rev = "516a070b0e04252a052d2632c17fa2c85818ca11" }
 
 # Massa projects dependencies
-massa-proto-rs = { git = "https://github.com/massalabs/massa-proto-rs.git", "rev" = "f3b36ea7f0df92bc4fd2b3661dc3fa8885c5aef3" }
-massa-sc-runtime = { git = "https://github.com/massalabs/massa-sc-runtime", "rev" = "71f0bd3ca198574cadb4314f3a7fdbc36c1b0fab" }
+proto_rs = { package = "massa-proto-rs", git = "https://github.com/massalabs/massa-proto-rs.git", "rev" = "f3b36ea7f0df92bc4fd2b3661dc3fa8885c5aef3" }
+sc_runtime = { package = "massa-sc-runtime", git = "https://github.com/massalabs/massa-sc-runtime", "rev" = "71f0bd3ca198574cadb4314f3a7fdbc36c1b0fab" }
 
 peernet = { git = "https://github.com/massalabs/PeerNet", "rev" = "c26659997602386d3c9883361d8867139d8de246" }
 # Dev only - use local dependencies
-# massa-proto-rs = { path = "../massa-proto-rs" }
-# massa-sc-runtime = { path = "../massa-sc-runtime" }
+# proto_rs = { package = "massa-proto-rs", path = "../massa-proto-rs" }
+# sc_runtime = { package = "massa-sc-runtime", path = "../massa-sc-runtime" }
 # peernet = { path = "../peernet" }
 
 # Common dependencies
@@ -221,3 +215,15 @@ variant_count = "1.1"
 zeroize = { version = "1.7", features = ["derive"] }
 prost = { version = "=0.14" }
 tikv-jemalloc-sys = { version = "0.7", features = ["unprefixed_malloc_on_supported_platforms"] }
+
+# Dev only - build against a local massa_core checkout
+# [patch."https://github.com/massalabs/massa_core.git"]
+# core_channel = { path = "../massa_core/channel" }
+# core_cipher = { path = "../massa_core/cipher" }
+# core_hash = { path = "../massa_core/hash" }
+# core_logging = { path = "../massa_core/logging" }
+# core_primitives = { path = "../massa_core/primitives" }
+# core_serialization = { path = "../massa_core/serialization" }
+# core_signature = { path = "../massa_core/signature" }
+# core_time = { path = "../massa_core/time" }
+# mockall_wrap = { path = "../massa_core/mockall-wrap" }

@@ -1,0 +1,49 @@
+[package]
+name = "core_api"
+version.workspace = true
+edition.workspace = true
+
+[features]
+test-exports = ["dep:core_channel", "dep:core_grpc", "core_grpc/test-exports"]
+execution-trace = ["core_execution_exports/execution-trace"]
+dump-block = ["core_execution_exports/dump-block"]
+
+
+[dependencies]
+core_api_exports = { workspace = true }
+core_channel = { workspace = true, optional = true}
+core_consensus_exports = { workspace = true }
+core_execution_exports = { workspace = true }
+core_grpc = { workspace = true, "features" = ["test-exports"], optional = true}
+core_hash = { workspace = true }
+core_models = { workspace = true }
+core_pool_exports = { workspace = true }
+core_pos_exports = { workspace = true }
+core_protocol_exports = { workspace = true }
+core_serialization = { workspace = true }
+core_signature = { workspace = true }
+core_storage = { workspace = true }
+core_time = { workspace = true }
+core_versioning = { workspace = true }
+core_wallet = { workspace = true }
+
+async-trait = { workspace = true }
+futures = { workspace = true }
+itertools = { workspace = true }
+jsonrpsee = { workspace = true, "features" = ["server", "macros"] }
+parking_lot = { workspace = true, "features" = ["deadlock_detection"] }
+serde = { workspace = true, "features" = ["derive"] }
+serde_json = { workspace = true }
+tokio = { workspace = true, "features" = ["full"] }
+tokio-stream = { workspace = true, "features" = ["sync"] }
+tower = { workspace = true, "features" = ["full"] }
+tower-http = { workspace = true, "features" = ["cors"] }
+tracing = { workspace = true }
+http = { workspace = true }
+
+[dev-dependencies]
+jsonrpsee = { workspace = true, "features" = ["full"] }
+core_consensus_exports = { workspace = true, "features" = ["test-exports"] }
+tempfile = { workspace = true }
+num = { workspace = true }
+core_final_state = { workspace = true }

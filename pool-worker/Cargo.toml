@@ -1,0 +1,28 @@
+[package]
+name = "core_pool_worker"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = ["core_execution_exports/test-exports", "core_pos_exports/test-exports", "core_wallet/test-exports"]
+
+[dependencies]
+tracing = {workspace = true}
+parking_lot = {workspace = true, "features" = ["deadlock_detection"]}
+core_channel = {workspace = true}
+core_models = {workspace = true}
+core_storage = {workspace = true}
+core_pool_exports = {workspace = true}
+core_time = {workspace = true}
+core_wallet = {workspace = true}
+crossbeam-channel = {workspace = true}
+
+[dev-dependencies]
+tokio = {workspace = true, "features" = ["sync"]}
+mockall = {workspace = true}
+core_signature = {workspace = true}
+core_hash = {workspace = true}
+core_pool_exports = {workspace = true, "features" = ["test-exports"]}
+core_pos_exports = {workspace = true, "features" = ["test-exports"]}
+core_execution_exports = {workspace = true, "features" = ["test-exports"]}

@@ -1,0 +1,44 @@
+[package]
+name = "core_consensus_worker"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+sandbox = []
+bootstrap_server = []
+test-exports = ["tokio", "crossbeam-channel", "core_execution_exports/test-exports", "core_protocol_exports/test-exports", "core_consensus_exports/test-exports", "core_pos_exports/test-exports", "core_pool_exports/test-exports"]
+
+[dependencies]
+num = {workspace = true, "features" = ["serde"]}   # BOM UPGRADE     Revert to {"version": "0.4", "features": ["serde"]} if problem
+tracing = {workspace = true, "features" = ["log"]}   # BOM UPGRADE     Revert to {"version": "0.1", "features": ["log"]} if problem
+parking_lot = {workspace = true, "features" = ["deadlock_detection"]}
+crossbeam = {workspace = true}
+core_channel = {workspace = true}
+core_metrics = {workspace = true}
+core_consensus_exports = {workspace = true}
+core_models = {workspace = true}
+core_serialization = {workspace = true}
+core_storage = {workspace = true}
+core_signature = {workspace = true}
+core_time = {workspace = true}
+core_hash = {workspace = true}
+core_logging = {workspace = true}
+core_execution_exports = {workspace = true}
+core_protocol_exports = {workspace = true, "optional" = true}
+core_pos_exports = {workspace = true, "optional" = true}
+core_pool_exports = {workspace = true, "optional" = true}
+tokio = {workspace = true, "optional" = true}   # BOM UPGRADE     Revert to {"version": "1.0", "optional": true} if problem
+crossbeam-channel = {workspace = true, "optional" = true}   # BOM UPGRADE     Revert to {"version": "0.5.6", "optional": true} if problem
+
+[dev-dependencies]
+core_pool_exports = {workspace = true, features = ["test-exports"]}
+core_pos_exports = {workspace = true, features = ["test-exports"]}
+core_protocol_exports = {workspace = true, features = ["test-exports"]}
+core_execution_exports = {workspace = true, features = ["test-exports"]}
+core_consensus_exports = {workspace = true, features = ["test-exports"]}
+core_test_framework = {workspace = true, "features" = ["test-exports"]}
+mockall = {workspace = true}
+rand = {workspace = true}
+itertools = {workspace = true}
+tokio = {workspace = true}

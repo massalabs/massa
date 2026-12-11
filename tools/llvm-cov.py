@@ -10,6 +10,10 @@ import argparse
 def coverage_for_pkg(package: str, capture_output: bool = False):
 
     package_ = re.sub("-", "_", package)
+    manifest = Path(package) / "Cargo.toml"  # a member dir: use its package name
+    if manifest.is_file():
+        with open(manifest, "rb") as f:
+            package_ = tomllib.load(f)["package"]["name"]
 
     base_output = Path("coverage") / package_
     if base_output.exists():
@@ -32,10 +36,14 @@ def coverage_for_pkg(package: str, capture_output: bool = False):
 
     ignore_flag = ["--ignore-filename-regex"]
     ignore_flag_arg_ = []
-    for i, folder in enumerate(os.listdir("./")):
-        # print("folder", folder)
-        if os.path.isdir(folder) and re.search("^(massa-)", folder) and folder != package:
-            ignore_flag_arg_.append(f"({folder})")
+    for folder in os.listdir("./"):
+        manifest = os.path.join(folder, "Cargo.toml")
+        if not os.path.isfile(manifest):
+            continue
+        with open(manifest, "rb") as f:
+            name = tomllib.load(f).get("package", {}).get("name")
+        if name != package_:  # ignore every other workspace member, anchored on its directory
+            ignore_flag_arg_.append(f"(/{folder}/)")
 
     # print("ignore_flag_arg_", ignore_flag_arg_)
     ignore_flag_arg_.append("(test_exports)")
@@ -73,7 +81,7 @@ if __name__ == "__main__":
             data = tomllib.load(f)
             for pkg in data["workspace"]["members"]:
                 # print("p", pkg, type(pkg))
-                if pkg not in ["massa-client", "massa-node", "massa-xtask"]:
+                if pkg not in ["client", "node", "xtask"]:
                     coverage_for_pkg(pkg, capture_output=True)
                 else:
                     print(f"Skipping package: {pkg}")
@@ -83,4 +91,4 @@ if __name__ == "__main__":
         # find . -name "*.profraw" -delete
         subprocess.run("cargo llvm-cov clean --workspace", shell=True, check=True)
     else:
-        print("Need --package or --all as argument, ex: --package massa-async-pool")
+        print("Need --package or --all as argument, ex: --package async-pool")

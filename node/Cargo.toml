@@ -1,0 +1,115 @@
+[package]
+name = "core_node"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[[bin]]
+name = "massa-node"
+path = "src/main.rs"
+
+[features]
+default = []
+beta = []
+resync_check = []
+deadlock_detection = []
+op_spammer = ["rand"]
+bootstrap_server = [
+    "core_consensus_worker/bootstrap_server",
+    "core_final_state/bootstrap_server",
+]
+sandbox = [
+    "core_bootstrap/sandbox",
+    "core_consensus_worker/sandbox",
+    "core_execution_worker/sandbox",
+    "core_factory_worker/sandbox",
+    "core_final_state/sandbox",
+    "core_models/sandbox",
+    "core_metrics/sandbox",
+]
+execution-trace = [
+    "core_grpc/execution-trace",
+    "core_api/execution-trace",
+    "core_execution_worker/execution-trace",
+    "core_execution_exports/execution-trace",
+]
+execution-info = [
+    "execution-trace",
+    "core_execution_worker/execution-info",
+    "core_execution_exports/execution-info",
+    "core_grpc/execution-info",
+]
+dump-block = [
+    "core_execution_worker/dump-block",
+    "core_execution_exports/dump-block",
+    "db_storage_backend",
+]
+db_storage_backend = []
+file_storage_backend = []
+jemalloc = [
+    "core_db_worker/jemalloc",
+    "core_execution_worker/jemalloc",
+    "core_event_cache/jemalloc",
+]
+
+[dependencies]
+crossbeam-channel = { workspace = true } # BOM UPGRADE     Revert to "0.5.6" if problem
+anyhow = { workspace = true }
+cfg-if = { workspace = true }
+lazy_static = { workspace = true } # BOM UPGRADE     Revert to "1.4" if problem
+parking_lot = { workspace = true, "features" = ["deadlock_detection"] }
+serde = { workspace = true, "features" = ["derive"] }
+tokio = { workspace = true, "features" = ["full"] }
+num = { workspace = true }
+tracing = { workspace = true, "features" = [
+    "max_level_debug",
+    "release_max_level_debug",
+] } # BOM UPGRADE     Revert to {"version": "0.1", "features": ["max_level_debug", "release_max_level_debug"]} if problem
+tracing-subscriber = { workspace = true }
+rand = { workspace = true, "optional" = true } # BOM UPGRADE     Revert to {"version": "0.8.5", "optional": true} if problem
+clap = { workspace = true }
+dialoguer = { workspace = true }
+ctrlc = { workspace = true }
+core_api_exports = { workspace = true }
+core_api = { workspace = true }
+core_async_pool = { workspace = true }
+core_bootstrap = { workspace = true }
+core_channel = { workspace = true }
+core_consensus_exports = { workspace = true }
+core_consensus_worker = { workspace = true }
+core_deferred_calls = { workspace = true }
+core_executed_ops = { workspace = true }
+core_execution_exports = { workspace = true }
+core_logging = { workspace = true }
+core_final_state = { workspace = true }
+core_ledger_exports = { workspace = true }
+core_ledger_worker = { workspace = true }
+core_metrics = { workspace = true }
+core_models = { workspace = true }
+core_pool_exports = { workspace = true }
+core_pool_worker = { workspace = true }
+core_protocol_exports = { workspace = true }
+core_protocol_worker = { workspace = true }
+core_pos_worker = { workspace = true }
+core_pos_exports = { workspace = true }
+core_storage = { workspace = true }
+core_time = { workspace = true }
+core_wallet = { workspace = true }
+core_factory_exports = { workspace = true }
+core_factory_worker = { workspace = true }
+core_grpc = { workspace = true }
+core_versioning = { workspace = true }
+core_signature = { workspace = true }
+core_db_exports = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+core_db_worker = { workspace = true, "features" = ["jemalloc"] }
+core_event_cache = { workspace = true, "features" = ["jemalloc"] }
+core_execution_worker = { workspace = true, "features" = ["jemalloc"] }
+tikv-jemalloc-sys = { workspace = true }
+
+[target.'cfg(not(unix))'.dependencies]
+core_db_worker = { workspace = true }
+core_event_cache = { workspace = true }
+core_execution_worker = { workspace = true }
+tikv-jemalloc-sys = { workspace = true, optional = true }

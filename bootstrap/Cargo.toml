@@ -1,0 +1,68 @@
+[package]
+name = "core_bootstrap"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = [
+    "core_final_state/test-exports",
+    "core_ledger_worker/test-exports",
+    "core_consensus_exports/test-exports",
+    "core_async_pool/test-exports",
+]
+sandbox = [
+    "core_async_pool/sandbox",
+    "core_final_state/sandbox",
+    "core_models/sandbox",
+]
+heavy_testing = []
+
+[dependencies]
+displaydoc = { workspace = true }
+num_enum = { workspace = true }
+nom = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true, "features" = ["derive"] }
+serde_json = { workspace = true }                           # BOM UPGRADE     Revert to "1.0" if problem
+humantime = { workspace = true }
+thiserror = { workspace = true }
+parking_lot = { workspace = true }
+tracing = { workspace = true }
+substruct = { workspace = true }
+socket2 = { workspace = true }
+crossbeam = { workspace = true }                            # BOM UPGRADE     Revert to "0.8.2" if problem
+mio = { workspace = true, "features" = ["net", "os-poll"] }
+stream_limiter = { workspace = true }
+
+core_consensus_exports = { workspace = true }
+core_final_state = { workspace = true }
+core_hash = { workspace = true }
+core_ledger_exports = { workspace = true }
+core_logging = { workspace = true }
+core_models = { workspace = true }
+core_protocol_exports = { workspace = true }
+core_serialization = { workspace = true }
+core_signature = { workspace = true }
+core_pos_exports = { workspace = true }
+core_time = { workspace = true }
+core_db_exports = { workspace = true }
+core_versioning = { workspace = true }
+core_metrics = { workspace = true }
+
+[dev-dependencies]
+mockall = { workspace = true }
+bitvec = { workspace = true, "features" = ["serde"] }
+lazy_static = { workspace = true }                                            # BOM UPGRADE     Revert to "1.4" if problem
+tempfile = { workspace = true }                                               # BOM UPGRADE     Revert to "3.3" if problem
+serial_test = { workspace = true }                                            # BOM UPGRADE     Revert to "2.0.0" if problem
+num = { workspace = true }
+core_final_state = { workspace = true, "features" = ["test-exports"] }
+core_async_pool = { workspace = true, "features" = ["test-exports"] }
+core_ledger_worker = { workspace = true, "features" = ["test-exports"] }
+core_executed_ops = { workspace = true }
+core_pos_exports = { workspace = true, "features" = ["test-exports"] }
+core_consensus_exports = { workspace = true, "features" = ["test-exports"] }
+core_db_worker = { workspace = true, "features" = ["test-exports"] }
+core_test_framework = { workspace = true, "features" = ["test-exports"] }
+core_deferred_calls = { workspace = true }

@@ -1,0 +1,22 @@
+[package]
+name = "core_pos_worker"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+sandbox = []
+test-exports = ["core_pos_exports/test-exports"]
+
+[dependencies]
+parking_lot = {workspace = true, "features" = ["deadlock_detection"]}
+rand = {workspace = true}   # BOM UPGRADE     Revert to "=0.8.5" if problem
+rand_distr = {workspace = true}
+rand_xoshiro = {workspace = true}   # BOM UPGRADE     Revert to "=0.6" if problem
+tracing = {workspace = true}
+core_hash = {workspace = true}
+core_models = {workspace = true}
+core_pos_exports = {workspace = true}
+
+[dev-dependencies]
+core_pos_exports = {workspace = true, "features" = ["test-exports"]}
