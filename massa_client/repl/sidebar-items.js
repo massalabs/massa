@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["group_parameters","run"],"struct":["CoreCompleter","MyHelper"]};
+window.SIDEBAR_ITEMS = {"fn":["group_parameters","run"],"struct":["MassaCompleter","MyHelper"]};

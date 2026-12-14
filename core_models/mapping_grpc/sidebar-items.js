@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["native_time","to_denunciation_index"]};
