@@ -45,7 +45,7 @@ edition = "2021"
 # From https://doc.rust-lang.org/cargo/reference/profiles.html#overrides
 [profile.dev.package."*"]
 opt-level = 3 # Speed-up the CI
-# No debug info for dependencies: test builds are ~3.5x smaller on disk.
+# No debug info for dependencies: test builds are several times smaller on disk.
 # Workspace members are not matched by "*" and keep full debug info.
 debug = false
 
@@ -66,8 +66,11 @@ debug = true
 debug = true
 [profile.dev.package.core_time]
 debug = true
-[profile.dev.package.mockall_wrap]
-debug = true
+# Our other git dependencies: line tables only, so backtraces keep file and line.
+[profile.dev.package.massa-sc-runtime]
+debug = "line-tables-only"
+[profile.dev.package.peernet]
+debug = "line-tables-only"
 
 # This profile is used for prebuilt binaries.
 [profile.release_prebuilt]
