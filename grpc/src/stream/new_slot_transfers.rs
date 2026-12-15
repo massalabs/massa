@@ -1,3 +1,4 @@
+#[cfg(feature = "execution-trace")]
 use core_models::mapping_grpc::IntoGrpc;
 use std::pin::Pin;
 

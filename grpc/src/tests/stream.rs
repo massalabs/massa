@@ -6,6 +6,7 @@ use core_consensus_exports::MockConsensusController;
 #[cfg(feature = "execution-trace")]
 use core_execution_exports::SlotAbiCallStack;
 use core_execution_exports::{ExecutionOutput, MockExecutionController, SlotExecutionOutput};
+#[cfg(feature = "execution-trace")]
 use core_models::mapping_grpc::IntoGrpc;
 use core_models::{
     address::Address,

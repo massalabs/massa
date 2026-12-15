@@ -7,6 +7,7 @@ use core_models::address::Address;
 use core_models::block::BlockGraphStatus;
 use core_models::block_id::BlockId;
 use core_models::config::VERSION;
+#[cfg(feature = "execution-trace")]
 use core_models::mapping_grpc::IntoGrpc;
 use core_models::slot::Slot;
 use core_models::stats::ExecutionStats;
