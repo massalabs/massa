@@ -1072,11 +1072,11 @@
 <a href=#1072 id=1072 data-nosnippet>1072</a>    <span class="kw">fn </span>exported(name: <span class="kw-2">&amp;</span>str) -&gt; f64 {
 <a href=#1073 id=1073 data-nosnippet>1073</a>        prometheus::gather()
 <a href=#1074 id=1074 data-nosnippet>1074</a>            .into_iter()
-<a href=#1075 id=1075 data-nosnippet>1075</a>            .find(|family| family.get_name() == name)
+<a href=#1075 id=1075 data-nosnippet>1075</a>            .find(|family| family.name() == name)
 <a href=#1076 id=1076 data-nosnippet>1076</a>            .unwrap_or_else(|| <span class="macro">panic!</span>(<span class="string">"{} is not exported"</span>, name))
 <a href=#1077 id=1077 data-nosnippet>1077</a>            .get_metric()[<span class="number">0</span>]
 <a href=#1078 id=1078 data-nosnippet>1078</a>            .get_counter()
-<a href=#1079 id=1079 data-nosnippet>1079</a>            .get_value()
+<a href=#1079 id=1079 data-nosnippet>1079</a>            .value()
 <a href=#1080 id=1080 data-nosnippet>1080</a>    }
 <a href=#1081 id=1081 data-nosnippet>1081</a>
 <a href=#1082 id=1082 data-nosnippet>1082</a>    <span class="doccomment">/// The node creates a new `CoreMetrics` on every in-process restart (re-bootstrap after a

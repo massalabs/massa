@@ -12,7 +12,7 @@
     ) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/1.91.1/std/primitive.unit.html">()</a>, <a class="enum" href="../enum.ProtocolError.html" title="enum core_protocol_exports::ProtocolError">ProtocolError</a>&gt;;
 <span class="item-spacer"></span>    fn <a href="#tymethod.send_wishlist_delta" class="fn">send_wishlist_delta</a>(
         &amp;self,
-        new: PreHashMap&lt;BlockId, <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="type" href="../../core_models/block_header/type.SecuredHeader.html" title="type core_models::block_header::SecuredHeader">SecuredHeader</a>&gt;&gt;,
+        new: PreHashMap&lt;BlockId, <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;SecuredHeader&gt;&gt;,
         remove: PreHashSet&lt;BlockId&gt;,
     ) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/1.91.1/std/primitive.unit.html">()</a>, <a class="enum" href="../enum.ProtocolError.html" title="enum core_protocol_exports::ProtocolError">ProtocolError</a>&gt;;
 <span class="item-spacer"></span>    fn <a href="#tymethod.propagate_operations" class="fn">propagate_operations</a>(
@@ -49,7 +49,7 @@ without dropping it completely yet.</p>
 </ul>
 </div></details><details class="toggle method-toggle" open><summary><section id="tymethod.send_wishlist_delta" class="method"><a class="src rightside" href="../../src/core_protocol_exports/controller_trait.rs.html#40-44">Source</a><h4 class="code-header">fn <a href="#tymethod.send_wishlist_delta" class="fn">send_wishlist_delta</a>(
     &amp;self,
-    new: PreHashMap&lt;BlockId, <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="type" href="../../core_models/block_header/type.SecuredHeader.html" title="type core_models::block_header::SecuredHeader">SecuredHeader</a>&gt;&gt;,
+    new: PreHashMap&lt;BlockId, <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;SecuredHeader&gt;&gt;,
     remove: PreHashSet&lt;BlockId&gt;,
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.91.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/1.91.1/std/primitive.unit.html">()</a>, <a class="enum" href="../enum.ProtocolError.html" title="enum core_protocol_exports::ProtocolError">ProtocolError</a>&gt;</h4></section></summary><div class="docblock"><p>Update the block wish list</p>
 <h5 id="arguments-2"><a class="doc-anchor" href="#arguments-2">§</a>Arguments</h5>
