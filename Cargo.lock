@@ -860,7 +860,7 @@ dependencies = [
 [[package]]
 name = "core_channel"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "crossbeam",
  "prometheus",
@@ -870,7 +870,7 @@ dependencies = [
 [[package]]
 name = "core_cipher"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "aes-gcm",
  "displaydoc",
@@ -1238,7 +1238,7 @@ dependencies = [
 [[package]]
 name = "core_hash"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "blake3",
  "bs58",
@@ -1290,7 +1290,7 @@ dependencies = [
 [[package]]
 name = "core_logging"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "serde_json",
  "tracing",
@@ -1492,7 +1492,7 @@ dependencies = [
 [[package]]
 name = "core_primitives"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "bitvec",
  "bs58",
@@ -1597,7 +1597,7 @@ dependencies = [
 [[package]]
 name = "core_serialization"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "displaydoc",
  "nom",
@@ -1609,7 +1609,7 @@ dependencies = [
 [[package]]
 name = "core_signature"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "bs58",
  "core_hash",
@@ -1647,7 +1647,7 @@ dependencies = [
 [[package]]
 name = "core_time"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "core_serialization",
  "displaydoc",
@@ -2422,7 +2422,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33d852cb9b869c2a9b3df2f71a3074817f01e1844f839a144f5fcef059a4eb5d"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3318,7 +3318,7 @@ checksum = "e04d7f318608d35d4b61ddd75cbdaee86b023ebe2bd5a66ee0915f0bf93095a9"
 dependencies = [
  "hermit-abi",
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3608,7 +3608,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc2f4eb4bc735547cfed7c0a4922cbd04a4655978c09b54f1f7b228750664c34"
 dependencies = [
  "cfg-if",
- "windows-targets 0.48.5",
+ "windows-targets 0.52.6",
 ]
 
 [[package]]
@@ -3961,7 +3961,7 @@ dependencies = [
 [[package]]
 name = "mockall_wrap"
 version = "0.1.0"
-source = "git+https://github.com/massalabs/massa_core.git?rev=516a070b0e04252a052d2632c17fa2c85818ca11#516a070b0e04252a052d2632c17fa2c85818ca11"
+source = "git+https://github.com/massalabs/massa_core.git?rev=a49a9d381e563bd7d3fe559b9e7bb21ea2466a65#a49a9d381e563bd7d3fe559b9e7bb21ea2466a65"
 dependencies = [
  "proc-macro2 1.0.94",
  "quote 1.0.40",
@@ -4586,22 +4586,21 @@ dependencies = [
 
 [[package]]
 name = "procfs"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "731e0d9356b0c25f16f33b5be79b1c57b562f141ebfcdb0ad8ac2c13a24293b4"
+checksum = "cc5b72d8145275d844d4b5f6d4e1eef00c8cd889edb6035c21675d1bb1f45c9f"
 dependencies = [
  "bitflags 2.9.0",
  "hex",
- "lazy_static",
  "procfs-core",
  "rustix 0.38.44",
 ]
 
 [[package]]
 name = "procfs-core"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d3554923a69f4ce04c4a754260c338f505ce22642d3830e049a399fc2059a29"
+checksum = "239df02d8349b06fc07398a3a1697b06418223b1c7725085e801e7c0fc6a12ec"
 dependencies = [
  "bitflags 2.9.0",
  "hex",
@@ -4609,9 +4608,9 @@ dependencies = [
 
 [[package]]
 name = "prometheus"
-version = "0.13.4"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d33c28a30771f7f96db69893f78b857f7450d7e0237e9c8fc6427a81bae7ed1"
+checksum = "3ca5326d8d0b950a9acd87e6a3f94745394f62e4dae1b1ee22b2bc0c394af43a"
 dependencies = [
  "cfg-if",
  "fnv",
@@ -4621,7 +4620,7 @@ dependencies = [
  "parking_lot",
  "procfs",
  "protobuf",
- "thiserror 1.0.69",
+ "thiserror 2.0.12",
 ]
 
 [[package]]
@@ -4679,9 +4678,23 @@ dependencies = [
 
 [[package]]
 name = "protobuf"
-version = "2.28.0"
+version = "3.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "106dd99e98437432fed6519dedecfade6a06a73bb7b2a1e019fdd2bee5778d94"
+checksum = "d65a1d4ddae7d8b5de68153b48f6aa3bba8cb002b243dbdbc55a5afbc98f99f4"
+dependencies = [
+ "once_cell",
+ "protobuf-support",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "protobuf-support"
+version = "3.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e36c2f31e0a47f9280fb347ef5e461ffcd2c52dd520d8e216b52f93b0b0d7d6"
+dependencies = [
+ "thiserror 1.0.69",
+]
 
 [[package]]
 name = "ptr_meta"
@@ -5134,7 +5147,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5147,7 +5160,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.9.3",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5201,7 +5214,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5884,7 +5897,7 @@ dependencies = [
  "getrandom 0.3.2",
  "once_cell",
  "rustix 1.0.3",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -6999,7 +7012,7 @@ version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf221c93e13a30d793f7645a0e7762c55d169dbb0a49671918a2319d289b10bb"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

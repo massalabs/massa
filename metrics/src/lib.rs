@@ -1072,11 +1072,11 @@ mod tests {
     fn exported(name: &str) -> f64 {
         prometheus::gather()
             .into_iter()
-            .find(|family| family.get_name() == name)
+            .find(|family| family.name() == name)
             .unwrap_or_else(|| panic!("{} is not exported", name))
             .get_metric()[0]
             .get_counter()
-            .get_value()
+            .value()
     }
 
     /// The node creates a new `CoreMetrics` on every in-process restart (re-bootstrap after a
