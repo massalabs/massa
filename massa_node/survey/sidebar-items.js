@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["MassaSurvey","MassaSurveyStopper"]};
+window.SIDEBAR_ITEMS = {"struct":["CoreSurvey","CoreSurveyStopper"]};

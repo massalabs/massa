@@ -1,17 +1,17 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `massa-node/src/settings.rs`."><title>settings.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-e56847b5.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="massa_node" data-themes="" data-resource-suffix="" data-rustdoc-version="1.91.1 (ed61e7d7e 2025-11-07)" data-channel="1.91.1" data-search-js="search-e256b49e.js" data-stringdex-js="stringdex-c3e638e9.js" data-settings-js="settings-c38705f0.js" ><script src="../../static.files/storage-e2aeef58.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-6dc2a7f3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-263c88ec.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content"><div class="main-heading"><h1><div class="sub-heading">massa_node/</div>settings.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// Copyright (c) 2022 MASSA LABS &lt;info@massa.net&gt;
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `node/src/settings.rs`."><title>settings.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-e56847b5.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="massa_node" data-themes="" data-resource-suffix="" data-rustdoc-version="1.91.1 (ed61e7d7e 2025-11-07)" data-channel="1.91.1" data-search-js="search-e256b49e.js" data-stringdex-js="stringdex-c3e638e9.js" data-settings-js="settings-c38705f0.js" ><script src="../../static.files/storage-e2aeef58.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-6dc2a7f3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-263c88ec.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content"><div class="main-heading"><h1><div class="sub-heading">massa_node/</div>settings.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// Copyright (c) 2022 MASSA LABS &lt;info@massa.net&gt;
 <a href=#2 id=2 data-nosnippet>2</a>
 <a href=#3 id=3 data-nosnippet>3</a></span><span class="doccomment">//! Build here the default node settings from the configuration file toml
 <a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span>std::{collections::HashMap, path::PathBuf};
 <a href=#5 id=5 data-nosnippet>5</a>
-<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>massa_bootstrap::IpType;
-<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>massa_models::{amount::Amount, config::build_massa_settings, node::NodeId};
-<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>massa_protocol_exports::PeerCategoryInfo;
-<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span>massa_time::MassaTime;
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>core_bootstrap::IpType;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>core_models::{amount::Amount, config::build_core_settings, node::NodeId};
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>core_protocol_exports::PeerCategoryInfo;
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span>core_time::CoreTime;
 <a href=#10 id=10 data-nosnippet>10</a><span class="kw">use </span>serde::Deserialize;
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span>std::net::{IpAddr, SocketAddr};
 <a href=#12 id=12 data-nosnippet>12</a>
 <a href=#13 id=13 data-nosnippet>13</a><span class="macro">lazy_static::lazy_static!</span> {
-<a href=#14 id=14 data-nosnippet>14</a>    <span class="kw">pub static </span><span class="kw-2">ref </span>SETTINGS: Settings = build_massa_settings(<span class="string">"massa-node"</span>, <span class="string">"MASSA_NODE"</span>);
+<a href=#14 id=14 data-nosnippet>14</a>    <span class="kw">pub static </span><span class="kw-2">ref </span>SETTINGS: Settings = build_core_settings(<span class="string">"massa-node"</span>, <span class="string">"MASSA_NODE"</span>);
 <a href=#15 id=15 data-nosnippet>15</a>}
 <a href=#16 id=16 data-nosnippet>16</a>
 <a href=#17 id=17 data-nosnippet>17</a><span class="attr">#[derive(Debug, Deserialize, Clone)]
@@ -28,10 +28,10 @@
 <a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub struct </span>ExecutionSettings {
 <a href=#29 id=29 data-nosnippet>29</a>    <span class="kw">pub </span>max_final_events: usize,
 <a href=#30 id=30 data-nosnippet>30</a>    <span class="kw">pub </span>readonly_queue_length: usize,
-<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">pub </span>readonly_starvation_timeout: MassaTime,
-<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">pub </span>readonly_queue_timeout: MassaTime,
-<a href=#33 id=33 data-nosnippet>33</a>    <span class="kw">pub </span>cursor_delay: MassaTime,
-<a href=#34 id=34 data-nosnippet>34</a>    <span class="kw">pub </span>stats_time_window_duration: MassaTime,
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">pub </span>readonly_starvation_timeout: CoreTime,
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">pub </span>readonly_queue_timeout: CoreTime,
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="kw">pub </span>cursor_delay: CoreTime,
+<a href=#34 id=34 data-nosnippet>34</a>    <span class="kw">pub </span>stats_time_window_duration: CoreTime,
 <a href=#35 id=35 data-nosnippet>35</a>    <span class="kw">pub </span>max_read_only_gas: u64,
 <a href=#36 id=36 data-nosnippet>36</a>    <span class="kw">pub </span>abi_gas_costs_file: PathBuf,
 <a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">pub </span>hd_cache_path: PathBuf,
@@ -78,36 +78,36 @@
 <a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">pub </span>bootstrap_whitelist_path: PathBuf,
 <a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">pub </span>bootstrap_blacklist_path: PathBuf,
 <a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">pub </span>bind: <span class="prelude-ty">Option</span>&lt;SocketAddr&gt;,
-<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">pub </span>connect_timeout: MassaTime,
-<a href=#82 id=82 data-nosnippet>82</a>    <span class="kw">pub </span>read_timeout: MassaTime,
-<a href=#83 id=83 data-nosnippet>83</a>    <span class="kw">pub </span>write_timeout: MassaTime,
-<a href=#84 id=84 data-nosnippet>84</a>    <span class="kw">pub </span>read_error_timeout: MassaTime,
-<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">pub </span>write_error_timeout: MassaTime,
-<a href=#86 id=86 data-nosnippet>86</a>    <span class="kw">pub </span>retry_delay: MassaTime,
-<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">pub </span>max_ping: MassaTime,
-<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">pub </span>max_clock_delta: MassaTime,
-<a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">pub </span>cache_duration: MassaTime,
+<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">pub </span>connect_timeout: CoreTime,
+<a href=#82 id=82 data-nosnippet>82</a>    <span class="kw">pub </span>read_timeout: CoreTime,
+<a href=#83 id=83 data-nosnippet>83</a>    <span class="kw">pub </span>write_timeout: CoreTime,
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="kw">pub </span>read_error_timeout: CoreTime,
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">pub </span>write_error_timeout: CoreTime,
+<a href=#86 id=86 data-nosnippet>86</a>    <span class="kw">pub </span>retry_delay: CoreTime,
+<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">pub </span>max_ping: CoreTime,
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">pub </span>max_clock_delta: CoreTime,
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">pub </span>cache_duration: CoreTime,
 <a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">pub </span>max_simultaneous_bootstraps: u32,
-<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">pub </span>per_ip_min_interval: MassaTime,
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">pub </span>per_ip_min_interval: CoreTime,
 <a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">pub </span>ip_list_max_size: usize,
 <a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">pub </span>rate_limit: u64,
 <a href=#94 id=94 data-nosnippet>94</a>    <span class="doccomment">/// Allocated time with which to manage the bootstrap process
-<a href=#95 id=95 data-nosnippet>95</a>    </span><span class="kw">pub </span>bootstrap_timeout: MassaTime,
+<a href=#95 id=95 data-nosnippet>95</a>    </span><span class="kw">pub </span>bootstrap_timeout: CoreTime,
 <a href=#96 id=96 data-nosnippet>96</a>}
 <a href=#97 id=97 data-nosnippet>97</a>
 <a href=#98 id=98 data-nosnippet>98</a><span class="doccomment">/// Factory settings
 <a href=#99 id=99 data-nosnippet>99</a></span><span class="attr">#[derive(Debug, Deserialize, Clone)]
 <a href=#100 id=100 data-nosnippet>100</a></span><span class="kw">pub struct </span>FactorySettings {
 <a href=#101 id=101 data-nosnippet>101</a>    <span class="doccomment">/// Initial delay
-<a href=#102 id=102 data-nosnippet>102</a>    </span><span class="kw">pub </span>initial_delay: MassaTime,
+<a href=#102 id=102 data-nosnippet>102</a>    </span><span class="kw">pub </span>initial_delay: CoreTime,
 <a href=#103 id=103 data-nosnippet>103</a>    <span class="doccomment">/// Staking wallet file
 <a href=#104 id=104 data-nosnippet>104</a>    </span><span class="kw">pub </span>staking_wallet_path: PathBuf,
 <a href=#105 id=105 data-nosnippet>105</a>    <span class="doccomment">/// stop the production in case we are not connected to anyone
 <a href=#106 id=106 data-nosnippet>106</a>    </span><span class="kw">pub </span>stop_production_when_zero_connections: bool,
 <a href=#107 id=107 data-nosnippet>107</a>    <span class="doccomment">/// warn if block production is delayed by more than the given time in milliseconds
-<a href=#108 id=108 data-nosnippet>108</a>    </span><span class="kw">pub </span>block_delay_warn_threshold: MassaTime,
+<a href=#108 id=108 data-nosnippet>108</a>    </span><span class="kw">pub </span>block_delay_warn_threshold: CoreTime,
 <a href=#109 id=109 data-nosnippet>109</a>    <span class="doccomment">/// timeout for optional channel calls in block production (in milliseconds)
-<a href=#110 id=110 data-nosnippet>110</a>    </span><span class="kw">pub </span>block_opt_channel_timeout: MassaTime,
+<a href=#110 id=110 data-nosnippet>110</a>    </span><span class="kw">pub </span>block_opt_channel_timeout: CoreTime,
 <a href=#111 id=111 data-nosnippet>111</a>}
 <a href=#112 id=112 data-nosnippet>112</a>
 <a href=#113 id=113 data-nosnippet>113</a><span class="doccomment">/// Pool configuration, read from a file configuration
@@ -116,12 +116,12 @@
 <a href=#116 id=116 data-nosnippet>116</a></span><span class="kw">pub struct </span>PoolSettings {
 <a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">pub </span>max_operation_pool_size: usize,
 <a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">pub </span>max_operation_pool_excess_items: usize,
-<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">pub </span>operation_max_future_start_delay: MassaTime,
-<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">pub </span>operation_pool_refresh_interval: MassaTime,
-<a href=#121 id=121 data-nosnippet>121</a>    <span class="kw">pub </span>operation_pool_swap_interval: MassaTime,
-<a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">pub </span>endorsement_pool_swap_interval: MassaTime,
-<a href=#123 id=123 data-nosnippet>123</a>    <span class="kw">pub </span>denunciation_pool_refresh_interval: MassaTime,
-<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">pub </span>denunciation_pool_swap_interval: MassaTime,
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">pub </span>operation_max_future_start_delay: CoreTime,
+<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">pub </span>operation_pool_refresh_interval: CoreTime,
+<a href=#121 id=121 data-nosnippet>121</a>    <span class="kw">pub </span>operation_pool_swap_interval: CoreTime,
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">pub </span>endorsement_pool_swap_interval: CoreTime,
+<a href=#123 id=123 data-nosnippet>123</a>    <span class="kw">pub </span>denunciation_pool_refresh_interval: CoreTime,
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">pub </span>denunciation_pool_swap_interval: CoreTime,
 <a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">pub </span>max_endorsements_pool_size_per_thread: usize,
 <a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">pub </span>max_item_return_count: usize,
 <a href=#127 id=127 data-nosnippet>127</a>    <span class="doccomment">/// endorsements channel capacity
@@ -154,15 +154,15 @@
 <a href=#154 id=154 data-nosnippet>154</a>    <span class="kw">pub </span>max_log_length: u32,
 <a href=#155 id=155 data-nosnippet>155</a>    <span class="kw">pub </span>allow_hosts: Vec&lt;String&gt;,
 <a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">pub </span>batch_request_limit: u32,
-<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">pub </span>ping_interval: MassaTime,
+<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">pub </span>ping_interval: CoreTime,
 <a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">pub </span>enable_http: bool,
 <a href=#159 id=159 data-nosnippet>159</a>    <span class="kw">pub </span>enable_ws: bool,
 <a href=#160 id=160 data-nosnippet>160</a>    <span class="comment">// whether to broadcast for blocks, endorsement and operations
 <a href=#161 id=161 data-nosnippet>161</a>    </span><span class="kw">pub </span>enable_broadcast: bool,
-<a href=#162 id=162 data-nosnippet>162</a>    <span class="kw">pub </span>deferred_credits_delta: MassaTime,
+<a href=#162 id=162 data-nosnippet>162</a>    <span class="kw">pub </span>deferred_credits_delta: CoreTime,
 <a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">pub </span>max_datastore_keys_query: <span class="prelude-ty">Option</span>&lt;u32&gt;,
 <a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">pub </span>max_addresses_datastore_keys_query: <span class="prelude-ty">Option</span>&lt;u32&gt;,
-<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">pub </span>pool_api_timeout: MassaTime,
+<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">pub </span>pool_api_timeout: CoreTime,
 <a href=#166 id=166 data-nosnippet>166</a>}
 <a href=#167 id=167 data-nosnippet>167</a>
 <a href=#168 id=168 data-nosnippet>168</a><span class="attr">#[derive(Debug, Deserialize, Clone)]
@@ -196,13 +196,13 @@
 <a href=#196 id=196 data-nosnippet>196</a>    <span class="doccomment">/// Maximum number of blocks allowed in `DependencyWaitingBlocks`.
 <a href=#197 id=197 data-nosnippet>197</a>    </span><span class="kw">pub </span>max_dependency_blocks: usize,
 <a href=#198 id=198 data-nosnippet>198</a>    <span class="doccomment">/// stats time span
-<a href=#199 id=199 data-nosnippet>199</a>    </span><span class="kw">pub </span>stats_timespan: MassaTime,
+<a href=#199 id=199 data-nosnippet>199</a>    </span><span class="kw">pub </span>stats_timespan: CoreTime,
 <a href=#200 id=200 data-nosnippet>200</a>    <span class="doccomment">/// force keep at least this number of final periods in RAM for each thread
 <a href=#201 id=201 data-nosnippet>201</a>    </span><span class="kw">pub </span>force_keep_final_periods: u64,
 <a href=#202 id=202 data-nosnippet>202</a>    <span class="doccomment">/// force keep at least this number of final periods without operations in RAM for each thread
 <a href=#203 id=203 data-nosnippet>203</a>    </span><span class="kw">pub </span>force_keep_final_periods_without_ops: u64,
 <a href=#204 id=204 data-nosnippet>204</a>    <span class="doccomment">/// old blocks are pruned every `block_db_prune_interval`
-<a href=#205 id=205 data-nosnippet>205</a>    </span><span class="kw">pub </span>block_db_prune_interval: MassaTime,
+<a href=#205 id=205 data-nosnippet>205</a>    </span><span class="kw">pub </span>block_db_prune_interval: CoreTime,
 <a href=#206 id=206 data-nosnippet>206</a>    <span class="doccomment">/// blocks headers channel capacity
 <a href=#207 id=207 data-nosnippet>207</a>    </span><span class="kw">pub </span>broadcast_blocks_headers_channel_capacity: usize,
 <a href=#208 id=208 data-nosnippet>208</a>    <span class="doccomment">/// blocks channel capacity
@@ -225,7 +225,7 @@
 <a href=#225 id=225 data-nosnippet>225</a>    <span class="doccomment">/// port on which to listen for prometheus metrics
 <a href=#226 id=226 data-nosnippet>226</a>    </span><span class="kw">pub </span>bind: SocketAddr,
 <a href=#227 id=227 data-nosnippet>227</a>    <span class="doccomment">/// interval at which to update metrics
-<a href=#228 id=228 data-nosnippet>228</a>    </span><span class="kw">pub </span>tick_delay: MassaTime,
+<a href=#228 id=228 data-nosnippet>228</a>    </span><span class="kw">pub </span>tick_delay: CoreTime,
 <a href=#229 id=229 data-nosnippet>229</a>}
 <a href=#230 id=230 data-nosnippet>230</a>
 <a href=#231 id=231 data-nosnippet>231</a><span class="doccomment">/// Protocol Configuration, read from toml user configuration file
@@ -233,13 +233,13 @@
 <a href=#233 id=233 data-nosnippet>233</a>#[derive(Debug, Deserialize, Clone)]
 <a href=#234 id=234 data-nosnippet>234</a></span><span class="kw">pub struct </span>ProtocolSettings {
 <a href=#235 id=235 data-nosnippet>235</a>    <span class="doccomment">/// after `ask_block_timeout` milliseconds we try to ask a block to another node
-<a href=#236 id=236 data-nosnippet>236</a>    </span><span class="kw">pub </span>ask_block_timeout: MassaTime,
+<a href=#236 id=236 data-nosnippet>236</a>    </span><span class="kw">pub </span>ask_block_timeout: CoreTime,
 <a href=#237 id=237 data-nosnippet>237</a>    <span class="doccomment">/// Max known blocks we keep during their propagation
 <a href=#238 id=238 data-nosnippet>238</a>    </span><span class="kw">pub </span>max_blocks_kept_for_propagation: usize,
 <a href=#239 id=239 data-nosnippet>239</a>    <span class="doccomment">/// Time during which a block is expected to propagate
-<a href=#240 id=240 data-nosnippet>240</a>    </span><span class="kw">pub </span>max_block_propagation_time: MassaTime,
+<a href=#240 id=240 data-nosnippet>240</a>    </span><span class="kw">pub </span>max_block_propagation_time: CoreTime,
 <a href=#241 id=241 data-nosnippet>241</a>    <span class="doccomment">/// Block propagation tick interval, useful for propagating blocks quickly to newly connected peers.
-<a href=#242 id=242 data-nosnippet>242</a>    </span><span class="kw">pub </span>block_propagation_tick: MassaTime,
+<a href=#242 id=242 data-nosnippet>242</a>    </span><span class="kw">pub </span>block_propagation_tick: CoreTime,
 <a href=#243 id=243 data-nosnippet>243</a>    <span class="doccomment">/// max known blocks our node keeps in its knowledge cache
 <a href=#244 id=244 data-nosnippet>244</a>    </span><span class="kw">pub </span>max_known_blocks_size: usize,
 <a href=#245 id=245 data-nosnippet>245</a>    <span class="doccomment">/// max cache size for which blocks a foreign node knows about
@@ -259,7 +259,7 @@
 <a href=#259 id=259 data-nosnippet>259</a>    <span class="doccomment">/// we ask for the same block `max_simultaneous_ask_blocks_per_node` times at the same time
 <a href=#260 id=260 data-nosnippet>260</a>    </span><span class="kw">pub </span>max_simultaneous_ask_blocks_per_node: usize,
 <a href=#261 id=261 data-nosnippet>261</a>    <span class="doccomment">/// Max wait time for sending a Network or Node event.
-<a href=#262 id=262 data-nosnippet>262</a>    </span><span class="kw">pub </span>max_send_wait: MassaTime,
+<a href=#262 id=262 data-nosnippet>262</a>    </span><span class="kw">pub </span>max_send_wait: CoreTime,
 <a href=#263 id=263 data-nosnippet>263</a>    <span class="doccomment">/// Maximum number of batches in the memory buffer.
 <a href=#264 id=264 data-nosnippet>264</a>    /// Dismiss the new batches if overflow
 <a href=#265 id=265 data-nosnippet>265</a>    </span><span class="kw">pub </span>operation_batch_buffer_capacity: usize,
@@ -267,9 +267,9 @@
 <a href=#267 id=267 data-nosnippet>267</a>    /// Immediately announce if overflow.
 <a href=#268 id=268 data-nosnippet>268</a>    </span><span class="kw">pub </span>operation_announcement_buffer_capacity: usize,
 <a href=#269 id=269 data-nosnippet>269</a>    <span class="doccomment">/// Start processing batches in the buffer each `operation_batch_proc_period` in millisecond
-<a href=#270 id=270 data-nosnippet>270</a>    </span><span class="kw">pub </span>operation_batch_proc_period: MassaTime,
+<a href=#270 id=270 data-nosnippet>270</a>    </span><span class="kw">pub </span>operation_batch_proc_period: CoreTime,
 <a href=#271 id=271 data-nosnippet>271</a>    <span class="doccomment">/// Interval at which operations are announced in batches.
-<a href=#272 id=272 data-nosnippet>272</a>    </span><span class="kw">pub </span>operation_announcement_interval: MassaTime,
+<a href=#272 id=272 data-nosnippet>272</a>    </span><span class="kw">pub </span>operation_announcement_interval: CoreTime,
 <a href=#273 id=273 data-nosnippet>273</a>    <span class="doccomment">/// Maximum of operations sent in one message.
 <a href=#274 id=274 data-nosnippet>274</a>    </span><span class="kw">pub </span>max_operations_per_message: u64,
 <a href=#275 id=275 data-nosnippet>275</a>    <span class="doccomment">/// MAx number of operations kept for propagation
@@ -277,9 +277,9 @@
 <a href=#277 id=277 data-nosnippet>277</a>    <span class="doccomment">/// Max number of endorsements merged into a single propagation round
 <a href=#278 id=278 data-nosnippet>278</a>    </span><span class="kw">pub </span>max_endorsements_per_propagation_round: usize,
 <a href=#279 id=279 data-nosnippet>279</a>    <span class="doccomment">/// Time threshold after which operation are not propagated
-<a href=#280 id=280 data-nosnippet>280</a>    </span><span class="kw">pub </span>max_operations_propagation_time: MassaTime,
+<a href=#280 id=280 data-nosnippet>280</a>    </span><span class="kw">pub </span>max_operations_propagation_time: CoreTime,
 <a href=#281 id=281 data-nosnippet>281</a>    <span class="doccomment">/// Time threshold after which operation are not propagated
-<a href=#282 id=282 data-nosnippet>282</a>    </span><span class="kw">pub </span>max_endorsements_propagation_time: MassaTime,
+<a href=#282 id=282 data-nosnippet>282</a>    </span><span class="kw">pub </span>max_endorsements_propagation_time: CoreTime,
 <a href=#283 id=283 data-nosnippet>283</a>    <span class="doccomment">/// Path for initial peers
 <a href=#284 id=284 data-nosnippet>284</a>    </span><span class="kw">pub </span>initial_peers_file: PathBuf,
 <a href=#285 id=285 data-nosnippet>285</a>    <span class="doccomment">/// Keypair
@@ -289,23 +289,23 @@
 <a href=#289 id=289 data-nosnippet>289</a>    <span class="doccomment">/// Ip seen by others. If none the bind ip is used
 <a href=#290 id=290 data-nosnippet>290</a>    </span><span class="kw">pub </span>routable_ip: <span class="prelude-ty">Option</span>&lt;IpAddr&gt;,
 <a href=#291 id=291 data-nosnippet>291</a>    <span class="doccomment">/// Time threshold to have a connection to a node
-<a href=#292 id=292 data-nosnippet>292</a>    </span><span class="kw">pub </span>connect_timeout: MassaTime,
+<a href=#292 id=292 data-nosnippet>292</a>    </span><span class="kw">pub </span>connect_timeout: CoreTime,
 <a href=#293 id=293 data-nosnippet>293</a>    <span class="doccomment">/// Number of tester threads
 <a href=#294 id=294 data-nosnippet>294</a>    </span><span class="kw">pub </span>thread_tester_count: u8,
 <a href=#295 id=295 data-nosnippet>295</a>    <span class="doccomment">/// Number of bytes we can read/write by seconds in a connection (must be a 10 multiple)
 <a href=#296 id=296 data-nosnippet>296</a>    </span><span class="kw">pub </span>read_write_limit_bytes_per_second: u64,
 <a href=#297 id=297 data-nosnippet>297</a>    <span class="doccomment">/// try connection timer
-<a href=#298 id=298 data-nosnippet>298</a>    </span><span class="kw">pub </span>try_connection_timer: MassaTime,
+<a href=#298 id=298 data-nosnippet>298</a>    </span><span class="kw">pub </span>try_connection_timer: CoreTime,
 <a href=#299 id=299 data-nosnippet>299</a>    <span class="doccomment">/// try connection timer for the same peer
-<a href=#300 id=300 data-nosnippet>300</a>    </span><span class="kw">pub </span>try_connection_timer_same_peer: MassaTime,
+<a href=#300 id=300 data-nosnippet>300</a>    </span><span class="kw">pub </span>try_connection_timer_same_peer: CoreTime,
 <a href=#301 id=301 data-nosnippet>301</a>    <span class="doccomment">/// periodically unban every peer
-<a href=#302 id=302 data-nosnippet>302</a>    </span><span class="kw">pub </span>unban_everyone_timer: MassaTime,
+<a href=#302 id=302 data-nosnippet>302</a>    </span><span class="kw">pub </span>unban_everyone_timer: CoreTime,
 <a href=#303 id=303 data-nosnippet>303</a>    <span class="doccomment">/// Timeout connection
-<a href=#304 id=304 data-nosnippet>304</a>    </span><span class="kw">pub </span>timeout_connection: MassaTime,
+<a href=#304 id=304 data-nosnippet>304</a>    </span><span class="kw">pub </span>timeout_connection: CoreTime,
 <a href=#305 id=305 data-nosnippet>305</a>    <span class="doccomment">/// Message timeout
-<a href=#306 id=306 data-nosnippet>306</a>    </span><span class="kw">pub </span>message_timeout: MassaTime,
+<a href=#306 id=306 data-nosnippet>306</a>    </span><span class="kw">pub </span>message_timeout: CoreTime,
 <a href=#307 id=307 data-nosnippet>307</a>    <span class="doccomment">/// Timeout for the tester operations
-<a href=#308 id=308 data-nosnippet>308</a>    </span><span class="kw">pub </span>tester_timeout: MassaTime,
+<a href=#308 id=308 data-nosnippet>308</a>    </span><span class="kw">pub </span>tester_timeout: CoreTime,
 <a href=#309 id=309 data-nosnippet>309</a>    <span class="doccomment">/// Nb in connections
 <a href=#310 id=310 data-nosnippet>310</a>    </span><span class="kw">pub </span>max_in_connections: usize,
 <a href=#311 id=311 data-nosnippet>311</a>    <span class="doccomment">/// Peers limits per category
@@ -313,7 +313,7 @@
 <a href=#313 id=313 data-nosnippet>313</a>    <span class="doccomment">/// Limits for default category
 <a href=#314 id=314 data-nosnippet>314</a>    </span><span class="kw">pub </span>default_category_info: PeerCategoryInfo,
 <a href=#315 id=315 data-nosnippet>315</a>    <span class="doccomment">/// Cooldown before testing again an old peer
-<a href=#316 id=316 data-nosnippet>316</a>    </span><span class="kw">pub </span>test_oldest_peer_cooldown: MassaTime,
+<a href=#316 id=316 data-nosnippet>316</a>    </span><span class="kw">pub </span>test_oldest_peer_cooldown: CoreTime,
 <a href=#317 id=317 data-nosnippet>317</a>    <span class="doccomment">/// Rate limitation to apply to the data stream (per second)
 <a href=#318 id=318 data-nosnippet>318</a>    </span><span class="kw">pub </span>rate_limit: u64,
 <a href=#319 id=319 data-nosnippet>319</a>}
@@ -355,7 +355,7 @@
 <a href=#355 id=355 data-nosnippet>355</a>    <span class="doccomment">/// set the concurrency limit applied to on requests inbound per connection. Defaults to 32
 <a href=#356 id=356 data-nosnippet>356</a>    </span><span class="kw">pub </span>concurrency_limit_per_connection: usize,
 <a href=#357 id=357 data-nosnippet>357</a>    <span class="doccomment">/// set a timeout on for all request handlers
-<a href=#358 id=358 data-nosnippet>358</a>    </span><span class="kw">pub </span>timeout: MassaTime,
+<a href=#358 id=358 data-nosnippet>358</a>    </span><span class="kw">pub </span>timeout: CoreTime,
 <a href=#359 id=359 data-nosnippet>359</a>    <span class="doccomment">/// sets the SETTINGS_INITIAL_WINDOW_SIZE spec option for HTTP2 stream-level flow control. Default is 65,535
 <a href=#360 id=360 data-nosnippet>360</a>    </span><span class="kw">pub </span>initial_stream_window_size: <span class="prelude-ty">Option</span>&lt;u32&gt;,
 <a href=#361 id=361 data-nosnippet>361</a>    <span class="doccomment">/// sets the max connection-level flow control for HTTP2. Default is 65,535
@@ -365,13 +365,13 @@
 <a href=#365 id=365 data-nosnippet>365</a>    <span class="doccomment">/// max number of arguments per gRPC request
 <a href=#366 id=366 data-nosnippet>366</a>    </span><span class="kw">pub </span>max_arguments: u64,
 <a href=#367 id=367 data-nosnippet>367</a>    <span class="doccomment">/// set whether TCP keepalive messages are enabled on accepted connections
-<a href=#368 id=368 data-nosnippet>368</a>    </span><span class="kw">pub </span>tcp_keepalive: <span class="prelude-ty">Option</span>&lt;MassaTime&gt;,
+<a href=#368 id=368 data-nosnippet>368</a>    </span><span class="kw">pub </span>tcp_keepalive: <span class="prelude-ty">Option</span>&lt;CoreTime&gt;,
 <a href=#369 id=369 data-nosnippet>369</a>    <span class="doccomment">/// set the value of `TCP_NODELAY` option for accepted connections. Enabled by default
 <a href=#370 id=370 data-nosnippet>370</a>    </span><span class="kw">pub </span>tcp_nodelay: bool,
 <a href=#371 id=371 data-nosnippet>371</a>    <span class="doccomment">/// set whether HTTP2 Ping frames are enabled on accepted connections. Default is no HTTP2 keepalive (`None`)
-<a href=#372 id=372 data-nosnippet>372</a>    </span><span class="kw">pub </span>http2_keepalive_interval: <span class="prelude-ty">Option</span>&lt;MassaTime&gt;,
+<a href=#372 id=372 data-nosnippet>372</a>    </span><span class="kw">pub </span>http2_keepalive_interval: <span class="prelude-ty">Option</span>&lt;CoreTime&gt;,
 <a href=#373 id=373 data-nosnippet>373</a>    <span class="doccomment">/// sets a timeout for receiving an acknowledgement of the keepalive ping. Default is 20 seconds
-<a href=#374 id=374 data-nosnippet>374</a>    </span><span class="kw">pub </span>http2_keepalive_timeout: <span class="prelude-ty">Option</span>&lt;MassaTime&gt;,
+<a href=#374 id=374 data-nosnippet>374</a>    </span><span class="kw">pub </span>http2_keepalive_timeout: <span class="prelude-ty">Option</span>&lt;CoreTime&gt;,
 <a href=#375 id=375 data-nosnippet>375</a>    <span class="doccomment">/// sets whether to use an adaptive flow control. Defaults to false
 <a href=#376 id=376 data-nosnippet>376</a>    </span><span class="kw">pub </span>http2_adaptive_window: <span class="prelude-ty">Option</span>&lt;bool&gt;,
 <a href=#377 id=377 data-nosnippet>377</a>    <span class="doccomment">/// sets the maximum frame size to use for HTTP2(must be within 16,384 and 16,777,215). If not set, will default from underlying transport

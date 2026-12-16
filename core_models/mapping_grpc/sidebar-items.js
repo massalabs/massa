@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["native_time","slot_from_grpc","to_denunciation_index"],"trait":["IntoGrpc"]};

@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="General description"><title>core_versioning - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-e56847b5.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core_versioning" data-themes="" data-resource-suffix="" data-rustdoc-version="1.91.1 (ed61e7d7e 2025-11-07)" data-channel="1.91.1" data-search-js="search-e256b49e.js" data-stringdex-js="stringdex-c3e638e9.js" data-settings-js="settings-c38705f0.js" ><script src="../static.files/storage-e2aeef58.js"></script><script defer src="../crates.js"></script><script defer src="../static.files/main-6dc2a7f3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-263c88ec.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc mod crate"><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Crate core_versioning</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../core_versioning/index.html">core_<wbr>versioning</a><span class="version">6.0.0</span></h2></div><div class="sidebar-elems"><ul class="block"><li><a id="all-types" href="all.html">All Items</a></li></ul><section id="rustdoc-toc"><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#general-description" title="General description">General description</a></li><li><a href="#notes-on-mipinfo-versions" title="Notes on MipInfo versions">Notes on MipInfo versions</a></li><li><a href="#notes-on-mipinfo-timings-and-stats" title="Notes on MipInfo timings and stats">Notes on MipInfo timings and stats</a></li><li><a href="#notes-on-mipstate" title="Notes on MipState">Notes on MipState</a></li><li><a href="#versioning-factory" title="Versioning Factory">Versioning Factory</a></li><li><a href="#mipstore-and-final-state-hash" title="MipStore and Final state hash">MipStore and Final state hash</a></li><li><a href="#tests" title="Tests">Tests</a></li></ul><h3><a href="#modules">Crate Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content"><div class="main-heading"><h1>Crate <span>core_<wbr>versioning</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core_versioning/lib.rs.html#3-101">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="general-description"><a class="doc-anchor" href="#general-description">§</a>General description</h2>
+<p>MIP = Massa Improvement proposal (similar to Bitcoin Improvement Proposal - BIP or Ethereum - EIP)</p>
+<p>MipComponent -&gt; A component that is going to be updated (e.g. Address v2)
+MIPInfo -&gt; represent a MIP (name, versions, time ranges, components)
+MIPState -&gt; Deployment state of a MIPInfo
+MIPStore -&gt; A map of MIPInfo -&gt; MipState</p>
+<p>Check versioning/src/mips.rs file for a list of already defined MIPInfo.</p>
+<h2 id="notes-on-mipinfo-versions"><a class="doc-anchor" href="#notes-on-mipinfo-versions">§</a>Notes on MipInfo versions</h2>
+<p>There is 2 different ‘versions’:</p>
+<ul>
+<li>version == Network version -&gt; This is the network version to announce and thus is stored in block header</li>
+<li>component_version -&gt; This is the version for the associated component (stored in a MIPInfo) and is used in VersioningFactory (e.g. KeyPair, Address, VM)</li>
+</ul>
+<h2 id="notes-on-mipinfo-timings-and-stats"><a class="doc-anchor" href="#notes-on-mipinfo-timings-and-stats">§</a>Notes on MipInfo timings and stats</h2>
+<p>MipStore stats is in fact a voting system. Node runners can agree on a new version (a new list of MIPInfo) by
+updating their node software. If a majority of node runners do not update, the new version will be rejected.</p>
+<p>So in the execution module and after a block become final, we update the MipStore stats (in a blocking way).
+By updating the stats, we mean sending: (Slot timestamp, Option&lt;(current: u32, announced: Option)&gt;).
+Using the slot timestamp, ensure that the trigger (and the trigger timeout) is a consensus by all nodes
+(This means that the trigger and the trigger timeout are not timer based).
+In order to have all nodes in sync (because of node various delays), the state is set to active
+after an activation delay (duration is required to be &gt; 1 cycle).</p>
+<p>About activation delay:</p>
+<p>At the slot when the activation happens, need to make sure that everyone knows it should happen,
+so we need to make sure that everyone has seen as final the slot that triggered the locked-in state,
+and the worst-case delay required for a slot to become final is the definition of a cycle.</p>
+<p>The activation delay counts how long we wait to activate after the vote threshold was reached,
+and we entered into locked-in state. During that delay, and after it, the number of blocks considered
+for the vote is not relevant. The only reason why we should consider a sufficient number of votes
+is to get a reasonable p-value on the vote itself:</p>
+<p>if we consider only 5 votes, the probability that a 30%-stake was selected to vote at least 50% of the times is 16%
+if we consider 1000 votes that probability falls to 5e-40.</p>
+<h2 id="notes-on-mipstate"><a class="doc-anchor" href="#notes-on-mipstate">§</a>Notes on MipState</h2>
+<p>MipState has:</p>
+<ul>
+<li>A state machine (stores the current state of deployment for a MipInfo)
+<ul>
+<li>Usual state changes: Defined -&gt; Started -&gt; LockedIn -&gt; Active</li>
+</ul>
+</li>
+<li>A history (stores a list of <code>Advance</code> message that ‘really’ updated the state machine)</li>
+</ul>
+<p>An auto generated graph of the state machine can be found here:</p>
+<ul>
+<li>dot -Tpng ./target/machine/componentstate.dot &gt; ./target/machine/componentstate.png</li>
+<li>xdg-open ./target/machine/componentstate.png</li>
+</ul>
+<p>History is there in order to:</p>
+<ul>
+<li>Query the state at any time, so you can query MipStore and ask the best version at any time</li>
+<li>Used a lot when merging 2 MipStore:
+<ul>
+<li>By replaying the history of the states of the received MipStore (bootstrap), we can safely update in the bootstrap process</li>
+<li>
+<ul>
+<li>When we initialize a MipStore (at startup), this ensures that we have a time ranges &amp; versions consistent list of MipInfo</li>
+</ul>
+<ul>
+<li>For instance, this can avoid to have 2 MipInfo with the same name</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h2 id="versioning-factory"><a class="doc-anchor" href="#versioning-factory">§</a>Versioning Factory</h2>
+<p>A Factory trait is there to ease the development of factory for Versioned component (e.g. address, block)</p>
+<p>All factories should query MIPStore in order to create a component with correct version; default implementation
+are provided by the trait to avoid re-writing these query functions.</p>
+<p>Unit tests in versioning_factory.rs shows a basic but realistic implementation of a AddressFactory (impl the Factory trait)</p>
+<h2 id="mipstore-and-final-state-hash"><a class="doc-anchor" href="#mipstore-and-final-state-hash">§</a>MipStore and Final state hash</h2>
+<p>MipStore is written on disk after each block finalization. Writes are done in two separate column:</p>
+<ul>
+<li>STATE_CF: ‘Active’ MIP info list</li>
+<li>VERSIONING_CF: other MIP info + stats</li>
+</ul>
+<p>By writing only ‘Active’ MIP in state_cf column, we ensure that the final state hash remains the same between
+the versioning transition (e.g. User 1 has upgraded to network version 1 while User 2 has not yet upgraded)</p>
+<h2 id="tests"><a class="doc-anchor" href="#tests">§</a>Tests</h2>
+<p>The versioning module has a bunch of unit test in versioning.rs. Note that functional test,
+can be found in https://github.com/massalabs/massa-functional-tests/blob/main/tests_versioning.py.
+Note that those tests might not be up to date with the latest module code.</p>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="address_factory/index.html" title="mod core_versioning::address_factory">address_<wbr>factory</a></dt><dt><a class="mod" href="grpc_mapping/index.html" title="mod core_versioning::grpc_mapping">grpc_<wbr>mapping</a></dt><dt><a class="mod" href="keypair_factory/index.html" title="mod core_versioning::keypair_factory">keypair_<wbr>factory</a></dt><dt><a class="mod" href="mips/index.html" title="mod core_versioning::mips">mips</a></dt><dt><a class="mod" href="versioning/index.html" title="mod core_versioning::versioning">versioning</a></dt><dt><a class="mod" href="versioning_factory/index.html" title="mod core_versioning::versioning_factory">versioning_<wbr>factory</a></dt><dt><a class="mod" href="versioning_ser_der/index.html" title="mod core_versioning::versioning_ser_der">versioning_<wbr>ser_<wbr>der</a></dt></dl></section></div></main></body></html>

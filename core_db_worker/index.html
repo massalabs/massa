@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="General description"><title>core_db_worker - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-e56847b5.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core_db_worker" data-themes="" data-resource-suffix="" data-rustdoc-version="1.91.1 (ed61e7d7e 2025-11-07)" data-channel="1.91.1" data-search-js="search-e256b49e.js" data-stringdex-js="stringdex-c3e638e9.js" data-settings-js="settings-c38705f0.js" ><script src="../static.files/storage-e2aeef58.js"></script><script defer src="../crates.js"></script><script defer src="../static.files/main-6dc2a7f3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-263c88ec.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc mod crate"><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Crate core_db_worker</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../core_db_worker/index.html">core_<wbr>db_<wbr>worker</a><span class="version">6.0.0</span></h2></div><div class="sidebar-elems"><ul class="block"><li><a id="all-types" href="all.html">All Items</a></li></ul><section id="rustdoc-toc"><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#general-description" title="General description">General description</a></li><li><a href="#rocksdb" title="RocksDB">RocksDB</a></li><li><a href="#db-hash" title="DB hash">DB hash</a></li><li><a href="#caches" title="Caches">Caches</a></li><li><a href="#streaming-steps" title="Streaming steps">Streaming steps</a></li></ul><h3><a href="#modules">Crate Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#types" title="Type Aliases">Type Aliases</a></li></ul></section><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content"><div class="main-heading"><h1>Crate <span>core_<wbr>db_<wbr>worker</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core_db_worker/lib.rs.html#3-65">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="general-description"><a class="doc-anchor" href="#general-description">§</a>General description</h2>
+<p>CoreDB is a wrapper around:</p>
+<ul>
+<li>A RocksDB database (on Disk)</li>
+<li>Some caches (on RAM).</li>
+<li>a config</li>
+</ul>
+<h2 id="rocksdb"><a class="doc-anchor" href="#rocksdb">§</a>RocksDB</h2>
+<p>RocksDB stores keys and values, which are arbitrarily-sized byte streams (aka vec<u8> or &amp;<a href="https://doc.rust-lang.org/1.91.1/std/primitive.u8.html" title="primitive u8">u8</a>).
+It supports both point lookups and range scans.</p>
+<p>For CoreDB, we use 3 rocksdb column:</p>
+<ul>
+<li>state: all data for (async pool, executed ops/de, ledger …) and used to compute the db hash</li>
+<li>versioning: partial MIP store data see Versioning doc section: “MipStore and Final state hash”</li>
+<li>metadata: final state hash + slot</li>
+</ul>
+<p>Note that data is stored with a prefix (see constants.rs in db-exports).
+For instance, a ledger update, will be stored (in column: ‘state’) as:</p>
+<ul>
+<li>key: LEDGER_PREFIX+Address+[…] (serialized as bytes)</li>
+<li>value: Amount (serialized as bytes)</li>
+</ul>
+<p>Note: prefixes are used to separate data between sub systems of final state
+(async pool, executed ops/de, ledger…)</p>
+<h2 id="db-hash"><a class="doc-anchor" href="#db-hash">§</a>DB hash</h2>
+<p>Whenever something is stored on the column ‘state’, the db hash is updating using Xor.
+This allows for fast hash updates when adding or deleting an item in the db.</p>
+<p>if we have item a = 0b0011 et item b = Ob1011:</p>
+<ul>
+<li>hash will be: 0011 ^ 1011 == 1011 ^ 0011 == 1000 (insert order independent)</li>
+<li>if we want to delete item a: 1000 ^ 0011 == 1011 (== item b)</li>
+<li>if we want to delete item b: 1000 ^ 1011 == 0011 (== item a)</li>
+</ul>
+<p>Note that this does not provide “Proof of present” nor “Proof of Absence”
+(operations avail with Merkle trees)</p>
+<p>For more details here: https://github.com/massalabs/massa/discussions/3852#discussioncomment-6188158</p>
+<p>This hash is often referred as ‘final state hash’.</p>
+<h2 id="caches"><a class="doc-anchor" href="#caches">§</a>Caches</h2>
+<p>A cache of db changes is kept in memory allowing to easily stream it
+(by streaming, we mean: sending it to another massa node (aka bootstrap))
+There is 2 separate caches: one for ‘state’ and one for ‘versioning’</p>
+<p>These caches are stored as a key, value: slot -&gt; insertion_data|deletion_data.</p>
+<h2 id="streaming-steps"><a class="doc-anchor" href="#streaming-steps">§</a>Streaming steps</h2>
+<p>1- Streaming always starts by reading data from disk (from rocksdb). Data is send by chunk.
+2- As this process can be slow (e.g. db size is high, network is slow), updates can happen simultaneously
+(as new slots are processed by the node, data can be updated)
+thus the (DB) caches are updated so as the streaming process is ongoing, we can easily only send
+the updates (by querying only the cache)
+3- Even after this process is finished (and as other things like consensus data are streamed),
+we can send the updates</p>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="core_db/index.html" title="mod core_db_worker::core_db">core_db</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.RawCoreDB.html" title="struct core_db_worker::RawCoreDB">RawCoreDB</a></dt><dd>A generic wrapped RocksDB database.</dd></dl><h2 id="types" class="section-header">Type Aliases<a href="#types" class="anchor">§</a></h2><dl class="item-table"><dt><a class="type" href="type.CoreDB.html" title="type core_db_worker::CoreDB">CoreDB</a></dt><dd>Wrapped RocksDB database</dd></dl></section></div></main></body></html>
