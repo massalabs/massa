@@ -236,6 +236,22 @@ pub struct Endorsement {
 /// Wrapped endorsement
 pub type SecureShareEndorsement = SecureShare<Endorsement, EndorsementId>;
 
+// TODO: gh-issue #3398
+/// Checks the invariants of a secured endorsement and its signature
+#[cfg(test)]
+pub(crate) fn assert_secured_endorsement_invariants(
+    endorsement: &SecureShareEndorsement,
+) -> Result<(), Box<dyn std::error::Error>> {
+    endorsement.verify_signature(*crate::config::CHAINID)?;
+    if endorsement.content.slot.thread >= crate::config::THREAD_COUNT {
+        return Err("Endorsement slot on non-existent thread".into());
+    }
+    if endorsement.content.index >= crate::config::ENDORSEMENT_COUNT {
+        return Err("Endorsement index out of range".into());
+    }
+    Ok(())
+}
+
 impl SecureShareContent for Endorsement {
     /// Compute the signed hash. `chain_id` is folded into it, so the same endorsement
     /// signed on two different chains produces two different signed hashes. This
@@ -538,11 +554,13 @@ mod tests {
         serializer
             .serialize(&endorsement, &mut ser_endorsement)
             .unwrap();
-        let (_, res_endorsement): (&[u8], SecureShareEndorsement) =
+        let (rest, res_endorsement): (&[u8], SecureShareEndorsement) =
             SecureShareDeserializer::new(EndorsementDeserializer::new(32, 1), *CHAINID)
                 .deserialize::<DeserializeError>(&ser_endorsement)
                 .unwrap();
+        assert!(rest.is_empty());
         assert_eq!(res_endorsement, endorsement);
+        assert_secured_endorsement_invariants(&res_endorsement).unwrap();
     }
 
     #[test]

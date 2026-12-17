@@ -21,7 +21,7 @@
 //! with the previous step (override if duplicated)
 //!
 //! The last step is to merge the environment variable prefixed with
-//! `CORE_CLIENT`, override if duplicated
+//! `MASSA_CLIENT`, override if duplicated
 //!
 use directories::ProjectDirs;
 use serde::Deserialize;
