@@ -494,13 +494,15 @@ impl From<ExecutionInfoForSlot> for grpc_api::NewTransfersInfoServerResponse {
                     crate::execution_info::TransferValue::DeferredCredits(amount) => {
                         grpc_model::TransferValue {
                             value: Some(grpc_model::transfer_value::Value::DeferredCredits(
-                                amount.into(),
+                                amount.into_grpc(),
                             )),
                         }
                     }
                     crate::execution_info::TransferValue::Coins(amount) => {
                         grpc_model::TransferValue {
-                            value: Some(grpc_model::transfer_value::Value::Coins(amount.into())),
+                            value: Some(grpc_model::transfer_value::Value::Coins(
+                                amount.into_grpc(),
+                            )),
                         }
                     }
                 };
