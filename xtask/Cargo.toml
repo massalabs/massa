@@ -1,0 +1,15 @@
+[package]
+name = "core_xtask"
+version.workspace = true
+edition.workspace = true
+
+[features]
+gas_calibration = ["sc_runtime/gas_calibration"]
+
+[dependencies]
+# update_package_versions dependencies
+core_models = {workspace = true}
+toml_edit = {workspace = true}   # BOM UPGRADE     Revert to "0.19.8" if problem
+# check_gas_costs dependencies
+sc_runtime = {workspace = true}
+serde_json = {workspace = true}

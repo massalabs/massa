@@ -1,0 +1,27 @@
+[package]
+name = "core_module_cache"
+version.workspace = true
+edition.workspace = true
+
+[features]
+jemalloc = ["rocksdb/jemalloc"]
+
+[dependencies]
+schnellru = {workspace = true}
+rand = {workspace = true}   # BOM UPGRADE     Revert to "0.8.5" if problem
+num_enum = {workspace = true}
+nom = {workspace = true}
+displaydoc = {workspace = true}
+thiserror = {workspace = true}
+anyhow = {workspace = true}
+tracing = {workspace = true}
+rocksdb = {workspace = true}
+core_hash = {workspace = true}
+core_models = {workspace = true}
+core_serialization = {workspace = true}
+sc_runtime = {workspace = true}
+
+[dev-dependencies]
+tempfile = {workspace = true}   # BOM UPGRADE     Revert to "3.3" if problem
+serial_test = {workspace = true}
+sc_runtime = {workspace = true, "features" = ["testing"]}

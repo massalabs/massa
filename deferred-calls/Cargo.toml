@@ -1,0 +1,26 @@
+[package]
+name = "core_deferred_calls"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = []
+sandbox = []
+
+[dependencies]
+serde = { workspace = true, "features" = ["derive"] }
+nom = { workspace = true }
+core_db_exports = { workspace = true }
+core_ledger_exports = { workspace = true }
+core_models = { workspace = true }
+core_serialization = { workspace = true }
+serde_with = { workspace = true }
+serde_json = { workspace = true }
+proto_rs = { workspace = true, "features" = ["tonic"] }
+core_metrics = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+core_db_worker = { workspace = true }
+parking_lot = { workspace = true }

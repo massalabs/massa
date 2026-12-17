@@ -1,0 +1,30 @@
+[package]
+name = "core_event_cache"
+version.workspace = true
+edition.workspace = true
+
+[features]
+test-exports = ["core_models/test-exports", "mockall", "mockall_wrap"]
+jemalloc = ["rocksdb/jemalloc"]
+
+[dependencies]
+nom = { workspace = true }
+rocksdb = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+num_enum = { workspace = true }
+core_metrics = { workspace = true }
+core_models = { workspace = true }
+core_serialization = { workspace = true }
+core_time = { workspace = true }
+mockall = { workspace = true, optional = true }
+mockall_wrap = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+serial_test = { workspace = true }
+more-asserts = { workspace = true }
+rand = { workspace = true }
+mockall = { workspace = true }
+mockall_wrap = { workspace = true }
+core_models = { workspace = true, features = ["test-exports"] }

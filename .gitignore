@@ -8,20 +8,20 @@
 *.swp*
 **/Cargo.lock
 **/target
-massa-client/config/*
-massa-client/wallet.dat
-massa-execution-worker/test_db/*
-massa-execution-worker/**.bin
-massa-node/config/*
-massa-node/logs.txt
-massa-node/storage/*
-massa-node/dump/*
-massa-node/storage/peers.json
-massa-node/src/tests/storage
+client/config/*
+client/wallet.dat
+execution-worker/test_db/*
+execution-worker/**.bin
+node/config/*
+node/logs.txt
+node/storage/*
+node/dump/*
+node/storage/peers.json
+node/src/tests/storage
 shell.nix
-!massa-client/config/info.md
-!massa-node/config/info.md
-!massa-node/storage/info.md
+!client/config/info.md
+!node/config/info.md
+!node/storage/info.md
 docs/_build
 massa.iml
 ledger
@@ -29,7 +29,7 @@ docs/venv
 # tools
 massa_unit_tests_*.tar.gz
 extract_massa_unit_tests_src_*
-massa-client/wallets/*
+client/wallets/*
 # coverage
 *.profraw
 coverage

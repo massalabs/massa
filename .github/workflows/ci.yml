@@ -269,12 +269,12 @@ jobs:
           path: massa-as-sdk
           ref: main
       # Replace the branch in the dependencies in gas-calibration project by the current branch
-      # Special case for massa-sc-runtime: we use the branch referenced in the Cargo.toml of massa-execution-worker.
+      # Special case for massa-sc-runtime: we use the branch referenced in the Cargo.toml of execution-worker.
       - name: "Use the current branch as dependency for gas-calibration"
         run: >
           cd gas-calibration &&
           sed -i 's!main!${{ github.head_ref || github.ref_name }}!g' Cargo.toml &&
-          sed -i 's!massa-sc-runtime = { git = "https://github.com/massalabs/massa-sc-runtime", features = \["gas_calibration"\] }!'"$(cat ../massa-execution-worker/Cargo.toml | grep 'massalabs/massa-sc-runtime' | sed 's!/!\\/!g' | sed 's!}!, features = ["gas_calibration"]}!g' )"'!g' Cargo.toml
+          sed -i 's!massa-sc-runtime = { git = "https://github.com/massalabs/massa-sc-runtime", features = \["gas_calibration"\] }!'"$(cat ../execution-worker/Cargo.toml | grep 'massalabs/massa-sc-runtime' | sed 's!/!\\/!g' | sed 's!}!, features = ["gas_calibration"]}!g' )"'!g' Cargo.toml
       #- name: "Launch gas-calibration with one SC per ABI in massa-as-sdk to see if there is an ABI missing"
       #  run: >
       #    cd gas-calibration &&

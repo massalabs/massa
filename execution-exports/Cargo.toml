@@ -1,0 +1,39 @@
+[package]
+name = "core_execution_exports"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+gas_calibration = ["tempfile"]
+test-exports = ["core_models/test-exports", "tempfile", "mockall"]
+execution-trace = ["sc_runtime/execution-trace"]
+dump-block = []
+execution-info = ["execution-trace"]
+
+[dependencies]
+displaydoc = { workspace = true }
+thiserror = { workspace = true }
+num = { workspace = true, "features" = [
+    "serde",
+] } # BOM UPGRADE     Revert to {"version": "0.4", "features": ["serde"]} if problem
+tempfile = { workspace = true, "optional" = true } # BOM UPGRADE     Revert to {"version": "3.3", "optional": true} if problem
+tokio = { workspace = true, "features" = ["sync"] }
+mockall = { workspace = true, "optional" = true } # BOM UPGRADE     Revert to {"version": "0.11.4", "optional": true} if problem
+core_deferred_calls = { workspace = true }
+proto_rs = { workspace = true, "features" = ["tonic"] }
+core_hash = { workspace = true }
+core_models = { workspace = true }
+core_time = { workspace = true }
+core_storage = { workspace = true }
+core_final_state = { workspace = true }
+core_pos_exports = { workspace = true }
+core_module_cache = { workspace = true }
+core_serialization = { workspace = true }
+core_versioning = { workspace = true }
+sc_runtime = { workspace = true }
+serde = { workspace = true, "features" = ["derive"] }
+tracing = { workspace = true }
+
+[dev-dependencies]
+mockall = { workspace = true }

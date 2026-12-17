@@ -1,0 +1,21 @@
+[package]
+name = "core_db_worker"
+version.workspace = true
+edition.workspace = true
+
+[features]
+test-exports = ["core_db_exports/test-exports"]
+jemalloc = ["rocksdb/jemalloc"]
+
+[dependencies]
+parking_lot = {workspace = true}
+rocksdb = {workspace = true}
+core_hash = {workspace = true}
+core_models = {workspace = true}
+core_serialization = {workspace = true}
+core_db_exports = {workspace = true}
+
+[dev-dependencies]
+tempfile = {workspace = true}
+assert_matches = {workspace = true}
+

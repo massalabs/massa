@@ -1,0 +1,61 @@
+[package]
+name = "core_grpc"
+version.workspace = true
+edition.workspace = true
+description = "GRPC API for Massa Blockchain"
+repository = "https://github.com/massalabs/massa/"
+homepage = "https://massa.net"
+documentation = "https://docs.massa.net/"
+
+[features]
+execution-trace = ["serde_json"]
+dump-block = []
+test-exports = []
+execution-info = ["execution-trace", "core_execution_exports/execution-info"]
+
+[dependencies]
+proto_rs = { workspace = true, "features" = ["tonic"] }
+displaydoc = { workspace = true }
+thiserror = { workspace = true }
+tonic = { workspace = true, "features" = ["gzip", "tls-ring"] }
+tonic-web = { workspace = true }
+tonic-reflection = { workspace = true }
+tonic-health = { workspace = true }
+tower-http = { workspace = true, "features" = ["cors"] }
+tower-service = { workspace = true }
+hyper = { workspace = true }
+futures-util = { workspace = true }
+serde = { workspace = true, "features" = ["derive"] }
+tokio = { workspace = true, "features" = ["rt-multi-thread", "macros"] }
+tokio-stream = { workspace = true }                                      # BOM UPGRADE     Revert to "0.1.12" if problem
+tracing = { workspace = true }
+parking_lot = { workspace = true, "features" = ["deadlock_detection"] }
+h2 = { workspace = true }
+itertools = { workspace = true }
+serde_json = { workspace = true, optional = true }
+# test
+
+core_consensus_exports = { workspace = true }
+core_hash = { workspace = true }
+core_models = { workspace = true }
+core_pos_exports = { workspace = true }
+core_pool_exports = { workspace = true }
+core_protocol_exports = { workspace = true }
+core_execution_exports = { workspace = true }
+core_storage = { workspace = true }
+core_time = { workspace = true }
+core_wallet = { workspace = true }
+core_serialization = { workspace = true }
+core_versioning = { workspace = true }
+core_signature = { workspace = true }
+core_bootstrap = { workspace = true }
+core_sdk = { workspace = true }
+
+[dev-dependencies]
+core_consensus_exports = { workspace = true, "features" = ["test-exports"] }
+core_protocol_exports = { workspace = true, "features" = ["test-exports"] }
+core_final_state = { workspace = true }
+core_ledger_exports = { workspace = true }
+core_versioning = { workspace = true, "features" = ["test-exports"] }
+tokio = { workspace = true, "features" = ["test-util", "time"] }
+num = { workspace = true }

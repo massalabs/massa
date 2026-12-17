@@ -1,0 +1,17 @@
+[package]
+name = "core_storage"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = ["core_factory_exports/test-exports", "core_metrics/test-exports"]
+
+[dependencies]
+parking_lot = {workspace = true, "features" = ["deadlock_detection"]}
+core_models = {workspace = true}
+core_metrics = {workspace = true}
+
+[dev-dependencies]
+core_factory_exports = {workspace = true, "features" = ["test-exports"]}
+core_signature = {workspace = true}

@@ -1,0 +1,48 @@
+[package]
+name = "core_protocol_worker"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = ["core_protocol_exports/test-exports", "tempfile", "core_pool_exports/test-exports", "core_consensus_exports/test-exports", "core_metrics/test-exports", "peernet/testing"]
+
+[dependencies]
+tracing = {workspace = true, "features" = ["log"]}   # BOM UPGRADE     Revert to {"version": "0.1", "features": ["log"]} if problem
+rand = {workspace = true}
+parking_lot = {workspace = true}
+crossbeam = {workspace = true}
+serde_json = {workspace = true}   # BOM UPGRADE     Revert to "1.0" if problem
+ip_rfc = {workspace = true}
+nom = {workspace = true}
+num_enum = {workspace = true}
+peernet = {workspace = true}
+tempfile = {workspace = true, "optional" = true}   # BOM UPGRADE     Revert to {"version": "3.3", "optional": true} if problem
+rayon = {workspace = true}
+schnellru = {workspace = true}   # BOM UPGRADE     Revert to "0.2.1" if problem
+core_hash = {workspace = true}
+core_models = {workspace = true}
+core_logging = {workspace = true}
+core_channel = {workspace = true}
+core_protocol_exports = {workspace = true}
+core_consensus_exports = {workspace = true}
+core_metrics = {workspace = true}
+core_pool_exports = {workspace = true}
+core_pos_exports = {workspace = true}
+core_storage = {workspace = true}
+core_serialization = {workspace = true}
+core_signature = {workspace = true}
+core_time = {workspace = true}
+core_versioning = {workspace = true}
+static_assertions = {workspace = true}
+
+[dev-dependencies]
+tempfile = {workspace = true}   # BOM UPGRADE     Revert to "3.3" if problem
+serial_test = {workspace = true}   # BOM UPGRADE     Revert to "2.0.0" if problem
+core_test_framework = {workspace = true, "features" = ["test-exports"]}
+mockall = {workspace = true}
+mockall_wrap = {workspace = true}
+num = {workspace = true}
+core_channel = {workspace = true, features = ["test-exports"]}
+peernet = {workspace = true, features = ["testing"]}
+core_versioning = {workspace = true, features = ["test-exports"]}

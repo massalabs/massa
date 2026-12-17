@@ -1,0 +1,42 @@
+// Copyright (c) 2022 MASSA LABS <info@massa.net>
+
+use std::sync::Arc;
+
+use core_db_exports::CoreDBConfig;
+use core_db_worker::CoreDB;
+use parking_lot::RwLock;
+/// This file defines testing tools related to the configuration
+use tempfile::TempDir;
+
+use crate::{ledger_db::LedgerDB, FinalLedger};
+use core_models::config::{
+    MAX_BYTECODE_LENGTH, MAX_DATASTORE_KEY_LENGTH, MAX_DATASTORE_VALUE_LENGTH, THREAD_COUNT,
+};
+
+/// Default value of `FinalLedger` used for tests
+impl Default for FinalLedger {
+    fn default() -> Self {
+        let temp_dir = TempDir::new().unwrap();
+        let db_config = CoreDBConfig {
+            path: temp_dir.path().to_path_buf(),
+            max_history_length: 10,
+            max_final_state_elements_size: 100_000,
+            max_versioning_elements_size: 100_000,
+            thread_count: THREAD_COUNT,
+            max_ledger_backups: 10,
+            enable_metrics: false,
+        };
+        let db = CoreDB::new(db_config);
+        let db = LedgerDB::new(
+            Arc::new(RwLock::new(Box::new(db))),
+            THREAD_COUNT,
+            MAX_DATASTORE_KEY_LENGTH,
+            MAX_DATASTORE_VALUE_LENGTH,
+            MAX_BYTECODE_LENGTH,
+        );
+        FinalLedger {
+            config: Default::default(),
+            sorted_ledger: db,
+        }
+    }
+}

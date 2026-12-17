@@ -1,0 +1,20 @@
+[package]
+name = "core_executed_ops"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[dependencies]
+nom = {workspace = true}
+core_models = {workspace = true}
+core_serialization = {workspace = true}
+core_db_exports = {workspace = true}
+
+[dev-dependencies]
+tempfile = {workspace = true}   # BOM UPGRADE     Revert to "3.3" if problem
+core_db_worker = {workspace = true}
+core_hash = {workspace = true}
+parking_lot = {workspace = true}
+
+[features]
+test-exports = ["core_models/test-exports"]

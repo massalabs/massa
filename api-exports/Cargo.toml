@@ -1,0 +1,29 @@
+[package]
+name = "core_api_exports"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+sandbox = []
+test-exports = []
+
+[dependencies]
+paginate = {workspace = true}
+displaydoc = {workspace = true}
+thiserror = {workspace = true}
+jsonrpsee = {workspace = true, "features" = ["jsonrpsee-core", "jsonrpsee-types"]}
+serde = {workspace = true, "features" = ["derive"]}
+strum = {workspace = true, "features" = ["derive"]}   # BOM UPGRADE     Revert to {"version": "0.24", "features": ["derive"]} if problem
+core_signature = {workspace = true}
+core_time = {workspace = true}
+core_models = {workspace = true}
+core_final_state = {workspace = true}
+core_hash = {workspace = true}
+core_wallet = {workspace = true}
+core_versioning = {workspace = true}
+core_deferred_calls = { workspace = true }
+core_pool_exports = { workspace = true }
+
+[dev-dependencies]
+serial_test = {workspace = true}

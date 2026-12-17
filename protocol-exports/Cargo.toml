@@ -1,0 +1,30 @@
+[package]
+name = "core_protocol_exports"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = ["tempfile"]
+
+[dependencies]
+displaydoc = {workspace = true}
+thiserror = {workspace = true}
+nom = {workspace = true}
+serde = {workspace = true, "features" = ["derive"]}
+serde_json = {workspace = true}   # BOM UPGRADE     Revert to "1.0" if problem
+peernet = {workspace = true}
+tempfile = {workspace = true, "optional" = true}   # BOM UPGRADE     Revert to {"version": "3.3", "optional": true} if problem
+mockall = {workspace = true}
+mockall_wrap = {workspace = true}
+core_models = {workspace = true}
+core_time = {workspace = true}
+core_storage = {workspace = true}
+core_serialization = {workspace = true}
+core_pos_exports = {workspace = true}
+core_signature = {workspace = true}
+core_versioning = {workspace = true}
+core_hash = {workspace = true}
+
+[dev-dependencies]
+tempfile = {workspace = true}   # BOM UPGRADE     Revert to "3.3" if problem

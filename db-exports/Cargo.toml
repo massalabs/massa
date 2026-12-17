@@ -1,0 +1,16 @@
+[package]
+name = "core_db_exports"
+version.workspace = true
+edition.workspace = true
+
+[features]
+test-exports = ["mockall", "mockall_wrap"]
+
+[dependencies]
+displaydoc = {workspace = true}
+thiserror = {workspace = true}
+parking_lot = {workspace = true}
+core_hash = {workspace = true}
+core_models = {workspace = true}
+mockall = {workspace = true, optional = true}
+mockall_wrap = {workspace = true, optional = true}

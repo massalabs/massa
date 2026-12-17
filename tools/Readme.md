@@ -55,8 +55,8 @@ If required, please update the Git tag in setup_test.rs (line 25)
   * tools/llvm-cov.sh
 
 * For a particular package:
-  * python3 tools/llvm-cov.py -p {MASSA_PACKAGE_NAME}
-    * python3 tools/llvm-cov.py -p massa-versioning
+  * python3 tools/llvm-cov.py -p {CORE_PACKAGE_NAME}
+    * python3 tools/llvm-cov.py -p versioning
 
 ### grcov
 
@@ -64,7 +64,7 @@ If required, please update the Git tag in setup_test.rs (line 25)
 
 ## Extract array indexing
 
-* cd massa-models/src
+* cd models/src
 * ../../tools/extract_array_indexing_op.sh
 
 

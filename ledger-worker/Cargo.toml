@@ -1,0 +1,25 @@
+[package]
+name = "core_ledger_worker"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+test-exports = ["tempfile", "core_models/test-exports", "core_ledger_exports/test-exports", "core_db_worker"]
+
+[dependencies]
+serde = {workspace = true}
+serde_json = {workspace = true}   # BOM UPGRADE     Revert to "1.0" if problem
+tempfile = {workspace = true, "optional" = true}   # BOM UPGRADE     Revert to {"version": "3.3", "optional": true} if problem
+core_ledger_exports = {workspace = true}
+core_models = {workspace = true}
+core_serialization = {workspace = true}
+core_db_exports = {workspace = true}
+core_db_worker = {workspace = true, "optional" = true}
+parking_lot = {workspace = true, "features" = ["deadlock_detection"]}
+
+[dev-dependencies]
+core_signature = {workspace = true}
+core_hash = {workspace = true}
+core_db_worker = {workspace = true}
+tempfile = {workspace = true}   # BOM UPGRADE     Revert to "3.3" if problem

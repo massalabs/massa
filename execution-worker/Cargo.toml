@@ -1,0 +1,128 @@
+[[bench]]
+name = "basic"
+harness = false
+
+[package]
+name = "core_execution_worker"
+version.workspace = true
+authors = ["Massa Labs <info@massa.net>"]
+edition.workspace = true
+
+[features]
+sandbox = ["core_async_pool/sandbox"]
+gas_calibration = [
+    "sc_runtime/gas_calibration",
+    "core_execution_exports/gas_calibration",
+    "core_final_state/test-exports",
+    "core_pos_worker",
+    "core_db_worker",
+    "tempfile",
+]
+test-exports = [
+    "core_execution_exports/test-exports",
+    "core_ledger_exports/test-exports",
+    "core_pos_exports/test-exports",
+    "core_final_state/test-exports",
+    "sc_runtime/testing",
+    "core_wallet/test-exports",
+    "core_pos_worker",
+    "core_metrics/test-exports",
+    "core_metrics/test-exports",
+    "core_versioning/test-exports",
+    "core_db_worker",
+    "core_event_cache/test-exports",
+    "tempfile",
+]
+benchmarking = [
+    "sc_runtime/gas_calibration",
+    "criterion",
+    "core_pos_worker",
+    "core_db_worker",
+    "tempfile",
+]
+metrics = []
+execution-trace = [
+    "core_execution_exports/execution-trace",
+    "schnellru"
+]
+dump-block = [
+    "prost",
+    "proto_rs",
+    "core_execution_exports/dump-block",
+    "db_storage_backend",
+]
+db_storage_backend = []
+file_storage_backend = []
+execution-info = [
+    "execution-trace",
+    "core_execution_exports/execution-info",
+]
+slot-replayer = []
+jemalloc = [
+    "rocksdb/jemalloc",
+    "core_event_cache/jemalloc",
+    "core_module_cache/jemalloc"
+]
+
+[dependencies]
+rand = { workspace = true }
+rand_xoshiro = { workspace = true }
+parking_lot = { workspace = true, features = ["deadlock_detection"] }
+tracing = { workspace = true }
+serde_json = { workspace = true } # BOM UPGRADE     Revert to "1.0" if problem
+num = { workspace = true, features = [
+    "serde",
+] } # BOM UPGRADE     Revert to {"version": "0.4", features: ["serde"]} if problem
+sha2 = { workspace = true }
+sha3 = { workspace = true }
+libsecp256k1 = { workspace = true }
+criterion = { workspace = true, "optional" = true }
+core_pos_worker = { workspace = true, "optional" = true }
+core_async_pool = { workspace = true }
+core_deferred_calls = { workspace = true }
+core_executed_ops = { workspace = true }
+core_execution_exports = { workspace = true }
+core_models = { workspace = true }
+core_hash = { workspace = true }
+sc_runtime = { workspace = true }
+core_metrics = { workspace = true }
+core_module_cache = { workspace = true }
+core_serialization = { workspace = true }
+core_signature = { workspace = true }
+core_time = { workspace = true }
+core_ledger_exports = { workspace = true }
+core_pos_exports = { workspace = true }
+core_final_state = { workspace = true }
+core_versioning = { workspace = true }
+core_db_exports = { workspace = true }
+core_db_worker = { workspace = true, optional = true }
+core_event_cache = { workspace = true }
+tempfile = { workspace = true, optional = true }
+core_wallet = { workspace = true }
+proto_rs = { workspace = true, optional = true }
+schnellru = { workspace = true, optional = true }
+prost = { workspace = true, optional = true }
+cfg-if = { workspace = true }
+rocksdb = { workspace = true }
+tokio = { workspace = true, features = ["sync"] }
+
+[dev-dependencies]
+proto_rs = { workspace = true }
+core_storage = { workspace = true }
+core_execution_exports = { workspace = true, features = ["test-exports"] }
+core_final_state = { workspace = true, features = ["test-exports"] }
+core_ledger_exports = { workspace = true, features = ["test-exports"] }
+core_pos_exports = { workspace = true, features = ["test-exports"] }
+core_pos_worker = { workspace = true }
+sc_runtime = { workspace = true, features = ["testing"] }
+core_wallet = { workspace = true, features = ["test-exports"] }
+core_metrics = { workspace = true, features = ["test-exports"] }
+core_db_worker = { workspace = true }
+tempfile = { workspace = true }
+core_test_framework = { workspace = true, "features" = ["test-exports"] }
+core_versioning = { workspace = true, "features" = ["test-exports"] }
+tokio = { workspace = true, features = ["sync", "rt"] }
+hex-literal = { workspace = true }
+mockall = { workspace = true }
+core_event_cache = { workspace = true, features = ["test-exports"] }
+regex = { workspace = true }
