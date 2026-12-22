@@ -39,8 +39,10 @@ pub struct APIConfig {
     pub max_subscriptions_per_connection: u32,
     /// max length for logging for requests and responses. Logs bigger than this limit will be truncated.
     pub max_log_length: u32,
-    /// host filtering.
+    /// host filtering of the public APIs. Empty means any host.
     pub allow_hosts: Vec<String>,
+    /// hosts accepted by the private API in addition to the loopback hosts and its bind address.
+    pub allow_hosts_private: Vec<String>,
     /// batch request limit. 0 means disabled.
     pub batch_request_limit: u32,
     /// the interval at which `Ping` frames are submitted.

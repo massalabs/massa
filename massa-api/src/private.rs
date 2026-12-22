@@ -1,6 +1,6 @@
 //! Copyright (c) 2022 MASSA LABS <info@massa.net>
 
-use crate::{MassaRpcServer, Private, RpcServer, StopHandle, Value, API};
+use crate::{HttpAccess, MassaRpcServer, Private, RpcServer, StopHandle, Value, API};
 
 use async_trait::async_trait;
 use jsonrpsee::core::{client::Error as JsonRpseeError, RpcResult};
@@ -70,7 +70,8 @@ impl RpcServer for API<Private> {
         url: &SocketAddr,
         settings: &APIConfig,
     ) -> Result<StopHandle, JsonRpseeError> {
-        crate::serve(self.into_rpc(), url, settings).await
+        let access = HttpAccess::private(url, settings);
+        crate::serve(self.into_rpc(), url, settings, access).await
     }
 }
 
