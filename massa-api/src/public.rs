@@ -141,6 +141,10 @@ impl MassaRpcServer for API<Public> {
         use massa_api_exports::execution::TransferContext;
         use std::str::FromStr;
 
+        if slots.len() as u64 > self.0.api_settings.max_arguments {
+            return Err(ApiError::BadRequest("too many arguments".into()).into());
+        }
+
         let mut res: Vec<Vec<Transfer>> = Vec::with_capacity(slots.len());
         for slot in slots {
             let Some(block_id) = self
@@ -915,6 +919,10 @@ impl MassaRpcServer for API<Public> {
     /// get blocks
     /// Returns only active blocks are returned
     async fn get_blocks(&self, mut ids: Vec<BlockId>) -> RpcResult<Vec<BlockInfo>> {
+        if ids.len() as u64 > self.0.api_settings.max_arguments {
+            return Err(ApiError::BadRequest("too many arguments".into()).into());
+        }
+
         let mut blocks: Vec<Block> = Vec::with_capacity(ids.len());
         {
             let block_storage_lock = self.0.storage.read_blocks();
