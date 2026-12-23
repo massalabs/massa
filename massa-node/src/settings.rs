@@ -153,6 +153,7 @@ pub struct APISettings {
     pub max_subscriptions_per_connection: u32,
     pub max_log_length: u32,
     pub allow_hosts: Vec<String>,
+    pub allow_hosts_private: Vec<String>,
     pub batch_request_limit: u32,
     pub ping_interval: MassaTime,
     pub enable_http: bool,
