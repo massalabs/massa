@@ -7,7 +7,7 @@ use massa_serialization::{
     DeserializeError, Deserializer, SerializeError, Serializer, U64VarIntDeserializer,
     U64VarIntSerializer,
 };
-use massa_signature::{PublicKey, PublicKeyV0};
+use massa_signature::PublicKey;
 use nom::error::{context, ContextError, ErrorKind, ParseError};
 use nom::{IResult, Parser};
 use serde::{Deserialize, Serialize};
@@ -275,11 +275,10 @@ impl UserAddress {
 
     /// Computes the address associated with the given public key
     fn from_public_key(public_key: &PublicKey) -> Self {
-        match public_key {
-            PublicKey::PublicKeyV0(pk) => {
-                UserAddressVariant!["0"](<UserAddress!["0"]>::from_public_key(pk))
-            }
-        }
+        // Whatever the version of the public key, the address is a version 0 address: the hash
+        // of the public key bytes. These bytes start with the key version, so keys of
+        // different versions cannot give the same address.
+        UserAddressVariant!["0"](<UserAddress!["0"]>::from_public_key(public_key))
     }
 
     fn from_str_without_prefixed_type(s: &str) -> Result<Self, ModelsError> {
@@ -361,9 +360,9 @@ impl UserAddress {
     }
 }
 
-#[transition::impl_version(versions("0"), structures("UserAddress", "PublicKey"))]
+#[transition::impl_version(versions("0"), structures("UserAddress"))]
 impl UserAddress {
-    /// Computes address associated with given public key
+    /// Computes address associated with given public key (of any version)
     pub fn from_public_key(public_key: &PublicKey) -> Self {
         UserAddress(Hash::compute_from(&public_key.to_bytes()))
     }

@@ -40,6 +40,13 @@ use num::rational::Ratio;
 use std::ops::Bound::Included;
 use tracing::{debug, log::warn};
 
+thread_local! {
+    /// When a test sets it before creating its universe, the protocol under test gets a MIP
+    /// store that does not know MIP-0003, as a node before the activation of that MIP: only
+    /// version 0 key pairs are accepted. By default every MIP of `get_mip_list` is active.
+    pub static MIP_0003_UNKNOWN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[allow(dead_code)]
 pub struct ProtocolTestUniverse {
     pub module_controller: Box<dyn ProtocolController>,
@@ -247,7 +254,12 @@ pub fn start_protocol_controller_with_mock_network(
         block_count_considered: MIP_STORE_STATS_BLOCK_CONSIDERED,
         warn_announced_version_ratio: Ratio::new_raw(30, 100),
     };
-    let mip_store = MipStore::try_from((get_mip_list(), mip_stats_config)).unwrap();
+    let mip_store = if MIP_0003_UNKNOWN.with(|unknown| unknown.get()) {
+        let [mip_0001, mip_0002, _] = get_mip_list();
+        MipStore::try_from(([mip_0001, mip_0002], mip_stats_config)).unwrap()
+    } else {
+        MipStore::try_from((get_mip_list(), mip_stats_config)).unwrap()
+    };
 
     let connectivity_thread_handle = start_connectivity_thread(
         PeerId::from_public_key(keypair.get_public_key()),

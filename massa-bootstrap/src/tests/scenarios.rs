@@ -129,7 +129,7 @@ fn scenario_ask_peers_only() {
         BootstrapClientForeignControllers::new_with_mocks(),
         BootstrapConfig::default(),
     );
-    match client_universe.launch_ask_peers_only(port, node_id, 1) {
+    match client_universe.launch_ask_peers_only(port, node_id.clone(), 1) {
         Ok(BootstrapServerMessage::BootstrapPeers { .. }) => {}
         other => panic!("the first peers request should be served, got: {:?}", other),
     }

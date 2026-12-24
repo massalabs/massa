@@ -640,8 +640,8 @@ mod tests {
         // Test with batch len == 1 (no // verif)
         let batch_1 = [(
             s_endorsement_1.compute_signed_hash(*CHAINID),
-            s_endorsement_1.signature,
-            s_endorsement_1.content_creator_pub_key,
+            s_endorsement_1.signature.clone(),
+            s_endorsement_1.content_creator_pub_key.clone(),
         )];
         verify_signature_batch(&batch_1).unwrap();
 

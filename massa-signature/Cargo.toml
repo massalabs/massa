@@ -5,6 +5,7 @@ authors = ["Massa Labs <info@massa.net>"]
 edition.workspace = true
 
 [dependencies]
+aws-lc-rs = {workspace = true}
 bs58 = {workspace = true, "features" = ["check"]}
 displaydoc = {workspace = true}
 ed25519-dalek = {workspace = true, "features" = ["batch"]}
@@ -12,6 +13,7 @@ serde = {workspace = true, "features" = ["derive"]}
 thiserror = {workspace = true}
 nom = {workspace = true}
 rand = "0.8"
+zeroize = {workspace = true}
 transition = {workspace = true}
 massa_hash = {workspace = true}
 massa_serialization = {workspace = true}

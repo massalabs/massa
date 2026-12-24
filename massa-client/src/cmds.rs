@@ -213,7 +213,8 @@ pub enum Command {
 
     #[strum(
         ascii_case_insensitive,
-        message = "generate a secret key and add it into the wallet"
+        props(args = "[KeyPairVersion]"),
+        message = "generate a secret key and add it into the wallet (key pair version: 0 = Ed25519, the default; 1 = ML-DSA-65, post-quantum, accepted by the network from MIP-0003)"
     )]
     wallet_generate_secret_key,
 
@@ -755,14 +756,26 @@ impl Command {
             Command::wallet_generate_secret_key => {
                 let wallet = wallet_opt.as_mut().unwrap();
 
-                // Note: keypair version is hardcoded here (no Versioning check via grpc done)
+                // Note: the default keypair version is hardcoded here (no Versioning check via grpc done)
                 //       Requirements is to ALWAYS have the generation done without a node (for security)
-                //       If a new keypair version is accepted (through a MIP), we will update the version here
-                //       manually.
+                //       If a new keypair version is accepted (through a MIP), we will update the default
+                //       version here manually.
                 //       This will allow to generate keypair on hardware ledger / computer without internet...
+                //       A key pair of another version can be asked for explicitly: the network only
+                //       accepts it once the MIP that introduces it is active.
 
-                let keypair_version: u64 = 0;
-                let key = KeyPair::generate(keypair_version).expect("Unable to generate key pair");
+                let keypair_version: u64 = match parameters.first() {
+                    Some(version) => version.parse::<u64>()?,
+                    None => 0,
+                };
+                let key = match KeyPair::generate(keypair_version) {
+                    Ok(key) => key,
+                    Err(e) => bail!(
+                        "unable to generate a key pair of version {}: {}",
+                        keypair_version,
+                        e
+                    ),
+                };
 
                 let ad = wallet.add_keypairs(vec![key])?[0];
                 if json {

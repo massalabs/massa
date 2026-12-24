@@ -131,6 +131,7 @@ substruct = { git = "https://github.com/massalabs/substruct", "rev" = "2fb3ae0dc
 machine = { git = "https://github.com/massalabs/machine", "rev" = "1736a01400aac54f69a81002862f8555b08caa9b" }
 aes-gcm = "0.10"
 anyhow = "1.0"
+aws-lc-rs = "1.19"
 assert_matches = "1.5"
 async-trait = "0.1"
 bitvec = "1.0"
