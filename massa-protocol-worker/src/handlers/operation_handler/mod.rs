@@ -1,6 +1,7 @@
-use std::thread::JoinHandle;
+use std::{sync::Arc, thread::JoinHandle};
 
 use massa_channel::{receiver::MassaReceiver, sender::MassaSender};
+use massa_execution_exports::ExecutionController;
 use massa_metrics::MassaMetrics;
 use massa_pool_exports::PoolController;
 use massa_protocol_exports::ProtocolConfig;
@@ -53,6 +54,7 @@ impl OperationHandler {
         local_receiver: MassaReceiver<OperationHandlerPropagationCommand>,
         peer_cmd_sender: MassaSender<PeerManagementCmd>,
         mip_store: MipStore,
+        execution_controller: Arc<dyn ExecutionController>,
         massa_metrics: MassaMetrics,
     ) -> Self {
         let operation_retrieval_thread = start_retrieval_thread(
@@ -66,6 +68,7 @@ impl OperationHandler {
             local_sender.clone(),
             peer_cmd_sender,
             mip_store,
+            execution_controller,
             massa_metrics.clone(),
         );
 

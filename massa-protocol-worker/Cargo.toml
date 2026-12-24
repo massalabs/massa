@@ -5,7 +5,7 @@ authors = ["Massa Labs <info@massa.net>"]
 edition.workspace = true
 
 [features]
-test-exports = ["massa_protocol_exports/test-exports", "tempfile", "massa_pool_exports/test-exports", "massa_consensus_exports/test-exports", "massa_metrics/test-exports", "peernet/testing"]
+test-exports = ["massa_protocol_exports/test-exports", "tempfile", "massa_pool_exports/test-exports", "massa_consensus_exports/test-exports", "massa_execution_exports/test-exports", "massa_metrics/test-exports", "peernet/testing"]
 
 [dependencies]
 tracing = {workspace = true, "features" = ["log"]}   # BOM UPGRADE     Revert to {"version": "0.1", "features": ["log"]} if problem
@@ -26,6 +26,7 @@ massa_logging = {workspace = true}
 massa_channel = {workspace = true}
 massa_protocol_exports = {workspace = true}
 massa_consensus_exports = {workspace = true}
+massa_execution_exports = {workspace = true}
 massa_metrics = {workspace = true}
 massa_pool_exports = {workspace = true}
 massa_pos_exports = {workspace = true}
@@ -46,3 +47,4 @@ num = {workspace = true}
 massa_channel = {workspace = true, features = ["test-exports"]}
 peernet = {workspace = true, features = ["testing"]}
 massa_versioning = {workspace = true, features = ["test-exports"]}
+massa_execution_exports = {workspace = true, features = ["test-exports"]}

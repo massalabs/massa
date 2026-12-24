@@ -42,6 +42,7 @@ tracing = { workspace = true }
 http = { workspace = true }
 
 [dev-dependencies]
+massa_versioning = { workspace = true, "features" = ["test-exports"] }
 jsonrpsee = { workspace = true, "features" = ["full"] }
 massa_consensus_exports = { workspace = true, "features" = ["test-exports"] }
 tempfile = { workspace = true }

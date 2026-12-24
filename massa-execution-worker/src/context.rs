@@ -37,6 +37,9 @@ use massa_models::bytecode::Bytecode;
 use massa_models::datastore::cleanup_datastore_key_range_query;
 use massa_models::deferred_calls::DeferredCallId;
 use massa_models::denunciation::DenunciationIndex;
+use massa_models::public_key_registry::{
+    registered_public_key_from_datastore_value, PUBLIC_KEY_REGISTRY_DATASTORE_KEY,
+};
 use massa_models::timeslots::get_block_slot_timestamp;
 use massa_models::types::SetOrKeep;
 use massa_models::{
@@ -51,6 +54,7 @@ use massa_module_cache::controller::ModuleCache;
 use massa_pos_exports::PoSChanges;
 use massa_sc_runtime::{CondomLimits, MAX_DATASTORE_KEYS_PAGE};
 use massa_serialization::Serializer;
+use massa_signature::PublicKey;
 use massa_time::MassaTime;
 use massa_versioning::address_factory::{AddressArgs, AddressFactory};
 use massa_versioning::versioning::{MipComponent, MipStore};
@@ -578,16 +582,92 @@ impl ExecutionContext {
     /// are not accepted, exactly as a node that cannot parse them does: before the MIP that
     /// adds a version is active, both nodes must execute the same thing.
     pub fn is_keypair_version_accepted(&self, keypair_version: u64) -> bool {
-        let slot_timestamp = get_block_slot_timestamp(
+        self.address_factory
+            .mip_store
+            .is_keypair_version_accepted_at(keypair_version, self.keypair_acceptance_time())
+    }
+
+    /// Timestamp of the slot being executed, at which the MIP store is asked what is accepted
+    fn keypair_acceptance_time(&self) -> MassaTime {
+        get_block_slot_timestamp(
             self.config.thread_count,
             self.config.t0,
             self.config.genesis_timestamp,
             self.slot,
         )
-        .unwrap_or(self.config.genesis_timestamp);
+        .unwrap_or(self.config.genesis_timestamp)
+    }
+
+    /// Whether the on-chain public key registry exists at the slot being executed
+    /// (see `massa_models::public_key_registry`).
+    pub fn is_public_key_registry_active(&self) -> bool {
         self.address_factory
             .mip_store
-            .is_keypair_version_accepted_at(keypair_version, slot_timestamp)
+            .is_public_key_registry_active_at(self.keypair_acceptance_time())
+    }
+
+    /// Public key recorded for `address` in the on-chain public key registry, as of the
+    /// execution of the current slot. `None` before the registry exists.
+    pub fn get_registered_public_key(&self, address: &Address) -> Option<PublicKey> {
+        if !self.is_public_key_registry_active() {
+            return None;
+        }
+        let value = self
+            .speculative_ledger
+            .get_data_entry(address, PUBLIC_KEY_REGISTRY_DATASTORE_KEY)?;
+        registered_public_key_from_datastore_value(address, &value)
+    }
+
+    /// Records the public key that the creator of an operation gave in full in the on-chain
+    /// public key registry, if it is of a registered version and not yet recorded.
+    ///
+    /// The creator pays the storage, from the coins that the operation does not commit:
+    /// `reserved_coins` is the most that the operation may spend, and the key is not recorded
+    /// if the creator cannot pay the storage on top of it. Recording the key can therefore not
+    /// make an operation fail. Returns whether the key was recorded.
+    pub fn register_public_key(
+        &mut self,
+        creator_address: &Address,
+        creator_public_key: &PublicKey,
+        reserved_coins: Amount,
+    ) -> Result<bool, ExecutionError> {
+        // a reference to the registry is not a key, and it is of no registered version
+        if !self
+            .address_factory
+            .mip_store
+            .is_keypair_version_registered_at(
+                creator_public_key.get_version(),
+                self.keypair_acceptance_time(),
+            )
+        {
+            return Ok(false);
+        }
+        self.speculative_ledger.register_public_key(
+            creator_address,
+            creator_public_key,
+            reserved_coins,
+        )
+    }
+
+    /// Once the on-chain public key registry exists, the datastore entry that records the
+    /// public key of a user address is written by the execution of the operations of that
+    /// address and by nothing else: a recorded key must never change nor disappear, as nodes
+    /// verify signatures against it.
+    fn check_not_public_key_registry_entry(
+        &self,
+        address: &Address,
+        key: &[u8],
+    ) -> Result<(), ExecutionError> {
+        if matches!(address, Address::User(_))
+            && key == PUBLIC_KEY_REGISTRY_DATASTORE_KEY
+            && self.is_public_key_registry_active()
+        {
+            return Err(ExecutionError::RuntimeError(format!(
+                "the datastore entry {:?} of user address {} is reserved for the public key registry",
+                key, address
+            )));
+        }
+        Ok(())
     }
 
     /// Creates a new smart contract address with initial bytecode, and returns this address
@@ -772,6 +852,7 @@ impl ExecutionContext {
                 address
             )));
         }
+        self.check_not_public_key_registry_entry(address, &key)?;
 
         // set data entry
         self.speculative_ledger
@@ -799,6 +880,7 @@ impl ExecutionContext {
                 address
             )));
         }
+        self.check_not_public_key_registry_entry(address, &key)?;
 
         // get current data entry
         let mut res_data = self
@@ -837,6 +919,7 @@ impl ExecutionContext {
                 address
             )));
         }
+        self.check_not_public_key_registry_entry(address, key)?;
 
         // delete entry
         self.speculative_ledger

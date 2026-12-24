@@ -44,9 +44,11 @@ pub(crate) fn grpc_public_service(addr: &SocketAddr) -> MassaPublicGrpc {
     // The new_slot_transfers stream (execution-trace feature) clones the controller and queries
     // transfers for each processed slot; stub both so streaming tests don't panic on an un-mocked
     // call.
-    #[cfg(feature = "execution-trace")]
+    // The send_operations stream clones the controller too, to read the public key registry.
     execution_ctrl.expect_clone_box().returning(|| {
+        #[allow(unused_mut)]
         let mut cloned = Box::new(MockExecutionController::new());
+        #[cfg(feature = "execution-trace")]
         cloned.expect_get_transfers_for_slot().returning(|_| None);
         cloned
     });

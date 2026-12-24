@@ -17,8 +17,10 @@ use massa_hash::Hash;
 use massa_ledger_exports::LedgerChanges;
 use massa_models::bytecode::Bytecode;
 use massa_models::prehash::PreHashMap;
+use massa_models::public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
 use massa_models::types::Applicable;
 use massa_models::{address::Address, amount::Amount};
+use massa_signature::PublicKey;
 use parking_lot::RwLock;
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -683,6 +685,46 @@ impl SpeculativeLedger {
         self.added_changes.set_data_entry(*addr, key, value);
 
         Ok(())
+    }
+
+    /// Records `public_key` as the public key of `addr` in the on-chain public key registry
+    /// (see `massa_models::public_key_registry`): the registry datastore entry of `addr`, of
+    /// which `addr` pays the storage like any other datastore entry.
+    ///
+    /// The key is recorded only if `addr` can pay the storage and keep `reserved_coins`: the
+    /// coins that the operation being executed may spend. Returns whether the key was
+    /// recorded. Nothing changes when it was not.
+    ///
+    /// The caller must have checked that `addr` derives from `public_key`.
+    pub fn register_public_key(
+        &mut self,
+        addr: &Address,
+        public_key: &PublicKey,
+        reserved_coins: Amount,
+    ) -> Result<bool, ExecutionError> {
+        let key = PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
+        let value = public_key.to_bytes();
+
+        // An entry written when its key was an ordinary datastore key may be there, with a
+        // value that is not the public key: it is replaced, and its storage is already paid.
+        let previous_cost = match self.get_data_entry(addr, key) {
+            Some(previous_value) if previous_value == value => return Ok(false),
+            Some(previous_value) => self.get_storage_cost_datastore_entry(key, &previous_value)?,
+            None => Amount::zero(),
+        };
+        let to_pay = self
+            .get_storage_cost_datastore_entry(key, &value)?
+            .saturating_sub(previous_cost);
+        let spare_coins = self
+            .get_balance(addr)
+            .unwrap_or_default()
+            .saturating_sub(reserved_coins);
+        if spare_coins < to_pay {
+            return Ok(false);
+        }
+
+        self.set_data_entry(addr, addr, key.to_vec(), value)?;
+        Ok(true)
     }
 
     /// Deletes a datastore entry for a given address.

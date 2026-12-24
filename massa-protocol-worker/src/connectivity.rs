@@ -2,6 +2,7 @@ use crossbeam::channel::tick;
 use crossbeam::select;
 use massa_channel::{receiver::MassaReceiver, sender::MassaSender};
 use massa_consensus_exports::ConsensusController;
+use massa_execution_exports::ExecutionController;
 use massa_metrics::MassaMetrics;
 use massa_models::stats::NetworkStats;
 use massa_pool_exports::PoolController;
@@ -59,6 +60,7 @@ pub(crate) fn start_connectivity_thread(
     mut network_controller: Box<dyn NetworkController>,
     consensus_controller: Box<dyn ConsensusController>,
     pool_controller: Box<dyn PoolController>,
+    execution_controller: Arc<dyn ExecutionController>,
     channel_blocks: (
         MassaSender<PeerMessageTuple>,
         MassaReceiver<PeerMessageTuple>,
@@ -151,6 +153,7 @@ pub(crate) fn start_connectivity_thread(
                 protocol_channels.operation_handler_propagation.1.clone(),
                 peer_management_handler.sender.command_sender.clone(),
                 mip_store.clone(),
+                execution_controller.clone(),
                 massa_metrics.clone(),
             );
             let mut endorsement_handler = EndorsementHandler::new(
@@ -188,6 +191,7 @@ pub(crate) fn start_connectivity_thread(
                 block_cache,
                 storage.clone_without_refs(),
                 mip_store,
+                execution_controller,
                 massa_metrics.clone(),
             );
 

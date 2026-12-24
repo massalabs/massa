@@ -24,6 +24,7 @@ massa_deferred_calls = { workspace = true }
 massa-proto-rs = { workspace = true, "features" = ["tonic"] }
 massa_hash = { workspace = true }
 massa_models = { workspace = true }
+massa_signature = { workspace = true }
 massa_time = { workspace = true }
 massa_storage = { workspace = true }
 massa_final_state = { workspace = true }

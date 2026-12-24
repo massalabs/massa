@@ -11,6 +11,7 @@ use massa_models::{
     amount::Amount,
     block::FilledBlock,
     output_event::{EventExecutionContext, SCOutputEvent},
+    public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY,
     secure_share::SecureShareSerializer,
     slot::Slot,
     stats::ExecutionStats,
@@ -32,6 +33,7 @@ use massa_protocol_exports::{
     test_exports::tools::{
         create_block, create_block_with_operations, create_call_sc_op_with_too_much_gas,
         create_endorsement, create_execute_sc_op_with_too_much_gas,
+        create_operation_by_registry_reference_with_expire_period,
         create_operation_with_expire_period,
     },
     MockProtocolController,
@@ -1563,6 +1565,126 @@ async fn send_operations_gas_over_block_limit() {
             }
             massa_proto_rs::massa::api::v1::send_operations_response::Result::Error(e) => {
                 assert_eq!(e.message, format!("invalid operation(s): Invalid argument error: {}. Your operation will never be included in a block.", expected_limit));
+            }
+        }
+    }
+
+    stop_handle.stop();
+}
+
+#[tokio::test]
+async fn send_operations_by_public_key_registry_reference() {
+    // An operation that gives its creator by a reference to the on-chain public key registry
+    // is verified against the key recorded for the creator as of the final state, and is
+    // refused while no key is recorded.
+    let addr: SocketAddr = "[::]:4026".parse().unwrap();
+    let mut public_server = grpc_public_service(&addr);
+
+    let mut pool_ctrl = Box::new(MockPoolController::new());
+    pool_ctrl.expect_clone_box().returning(|| {
+        let mut pool_ctrl = Box::new(MockPoolController::new());
+        pool_ctrl.expect_add_operations().returning(|_| Ok(()));
+        pool_ctrl
+    });
+    let mut protocol_ctrl = Box::new(MockProtocolController::new());
+    protocol_ctrl.expect_clone_box().returning(|| {
+        let mut ctrl = Box::new(MockProtocolController::new());
+        ctrl.expect_propagate_operations().returning(|_| Ok(()));
+        ctrl
+    });
+
+    // the registry of the final state holds the key of one account
+    let registered_keypair = KeyPair::generate(1).unwrap();
+    let registered_public_key = registered_keypair.get_public_key();
+    let mut exec_ctrl = Box::new(MockExecutionController::new());
+    exec_ctrl.expect_clone_box().returning(move || {
+        let registered_public_key = registered_public_key.clone();
+        let mut exec_ctrl = Box::new(MockExecutionController::new());
+        exec_ctrl
+            .expect_get_final_and_active_data_entry()
+            .returning(move |input| {
+                input
+                    .into_iter()
+                    .map(|(address, key)| {
+                        assert_eq!(key, PUBLIC_KEY_REGISTRY_DATASTORE_KEY);
+                        let value = (address == Address::from_public_key(&registered_public_key))
+                            .then(|| registered_public_key.to_bytes());
+                        (value.clone(), value)
+                    })
+                    .collect()
+            });
+        exec_ctrl
+    });
+
+    public_server.pool_controller = pool_ctrl;
+    public_server.protocol_controller = protocol_ctrl;
+    public_server.execution_controller = exec_ctrl;
+
+    let config = public_server.grpc_config.clone();
+    let (tx, rx) = tokio::sync::mpsc::channel(10);
+    let request_stream = tokio_stream::wrappers::ReceiverStream::new(rx);
+    let stop_handle = public_server.serve(&config).await.unwrap();
+    let mut public_client = PublicServiceClient::connect(format!(
+        "grpc://localhost:{}",
+        addr.to_string().split(':').next_back().unwrap()
+    ))
+    .await
+    .unwrap();
+    let mut resp_stream = public_client
+        .send_operations(request_stream)
+        .await
+        .unwrap()
+        .into_inner();
+
+    // (operation, error expected in the answer: none if the operation is accepted)
+    // Note: expire_period is higher than the current slot, as in `send_operations`
+    let registered =
+        create_operation_by_registry_reference_with_expire_period(&registered_keypair, 11950000);
+    let unregistered = create_operation_by_registry_reference_with_expire_period(
+        &KeyPair::generate(1).unwrap(),
+        11950000,
+    );
+    assert!(registered.content_creator_pub_key.is_registry_reference());
+    for (operation, expected_error) in [
+        (registered, None),
+        (
+            unregistered,
+            Some("no key is recorded for that address as of the final state"),
+        ),
+    ] {
+        let mut buffer: Vec<u8> = Vec::new();
+        SecureShareSerializer::new()
+            .serialize(&operation, &mut buffer)
+            .unwrap();
+        tx.send(SendOperationsRequest {
+            operations: vec![buffer],
+        })
+        .await
+        .unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(5), resp_stream.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap()
+            .result
+            .unwrap();
+        match (result, expected_error) {
+            (
+                massa_proto_rs::massa::api::v1::send_operations_response::Result::OperationIds(
+                    ope_id,
+                ),
+                None,
+            ) => {
+                assert_eq!(ope_id.operation_ids, vec![operation.id.to_string()]);
+            }
+            (
+                massa_proto_rs::massa::api::v1::send_operations_response::Result::Error(err),
+                Some(expected_error),
+            ) => {
+                assert!(err.message.contains(expected_error), "{}", err.message);
+            }
+            (result, expected_error) => {
+                panic!("got {:?}, expected error: {:?}", result, expected_error)
             }
         }
     }

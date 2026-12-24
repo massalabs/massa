@@ -1,11 +1,15 @@
-use std::{collections::VecDeque, thread::JoinHandle, time::Instant};
+use std::{collections::VecDeque, sync::Arc, thread::JoinHandle, time::Instant};
 
 use crossbeam::{channel::tick, select};
 use massa_channel::{receiver::MassaReceiver, sender::MassaSender};
+use massa_execution_exports::{get_final_registered_public_keys, ExecutionController};
 use massa_logging::massa_trace;
 use massa_metrics::MassaMetrics;
 use massa_models::{
-    operation::{OperationPrefixId, OperationPrefixIds, OperationType, SecureShareOperation},
+    address::Address,
+    operation::{
+        OperationId, OperationPrefixId, OperationPrefixIds, OperationType, SecureShareOperation,
+    },
     prehash::{CapacityAllocator, PreHashMap, PreHashSet},
     secure_share::Id,
     slot::Slot,
@@ -15,6 +19,7 @@ use massa_pool_exports::PoolController;
 use massa_protocol_exports::PeerId;
 use massa_protocol_exports::{ProtocolConfig, ProtocolError};
 use massa_serialization::{DeserializeError, Deserializer};
+use massa_signature::PublicKey;
 use massa_storage::Storage;
 use massa_time::{MassaTime, TimeError};
 use massa_versioning::versioning::MipStore;
@@ -107,6 +112,7 @@ pub struct RetrievalThread {
     operation_message_serializer: MessagesSerializer,
     peer_cmd_sender: MassaSender<PeerManagementCmd>,
     mip_store: MipStore,
+    execution_controller: Arc<dyn ExecutionController>,
     _massa_metrics: MassaMetrics,
 }
 
@@ -169,6 +175,7 @@ impl RetrievalThread {
                                         &mut self.pool_controller,
                                         &self.mip_store,
                                         MassaTime::now(),
+                                        self.execution_controller.as_ref(),
                                     ) {
                                         warn!("peer {} sent us critically incorrect operation, which may be an attack attempt by the remote peer or a loss of sync between us and the remote peer. Err = {}", peer_id, err);
 
@@ -493,6 +500,14 @@ pub(crate) fn is_block_intrinsic_operation_failure(err: &ProtocolError) -> bool 
     }
 }
 
+/// Checks the operations received from a peer, alone or as the operations of a block, then
+/// stores, propagates and pools the new ones.
+///
+/// Returns the ids of the operations left aside because their creator is given by a reference
+/// to the on-chain public key registry (see `massa_models::public_key_registry`) and the key
+/// is not in the registry of the final state: nothing is known of their signature. They may be
+/// verifiable later, the final state of the nodes not being updated at the same time, and the
+/// peer is not to blame. The caller must not keep them.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn note_operations_from_peer(
     base_storage: &Storage,
@@ -504,27 +519,30 @@ pub(crate) fn note_operations_from_peer(
     pool_controller: &mut Box<dyn PoolController>,
     mip_store: &MipStore,
     keypair_acceptance_time: MassaTime,
-) -> Result<(), ProtocolError> {
+    execution_controller: &dyn ExecutionController,
+) -> Result<PreHashSet<OperationId>, ProtocolError> {
     massa_trace!("protocol.protocol_worker.note_operations_from_peer", { "peer": source_peer_id, "operations": operations });
     let now = MassaTime::now();
 
     let mut new_operations = PreHashMap::with_capacity(operations.len());
     for operation in operations {
-        // Ignore the operation if the version of its public key is not accepted at
-        // `keypair_acceptance_time`: the current time for an operation received on its own, the
-        // time of the slot for the operations of a block. The peer is not banned: around the
-        // activation of a MIP, clocks of honest nodes can disagree on the current time.
-        if !mip_store.is_keypair_version_accepted_at(
-            operation.content_creator_pub_key.get_version(),
+        // Ignore the operation if the form of its public key (a key of some version, or a
+        // reference to the public key registry) is not accepted at `keypair_acceptance_time`:
+        // the current time for an operation received on its own, the time of the slot for the
+        // operations of a block. The peer is not banned: around the activation of a MIP,
+        // clocks of honest nodes can disagree on the current time.
+        if !mip_store.is_operation_public_key_accepted_at(
+            &operation.content_creator_pub_key,
             keypair_acceptance_time,
         ) {
             continue;
         }
 
-        // A signature of another version than the public key can never be verified against
-        // it: what the peer sent is refused as a wrong signature. The id of an operation does
-        // not commit to its signature, so this says nothing on the operation of that id.
-        if operation.signature.get_version() != operation.content_creator_pub_key.get_version() {
+        // A signature of a version that does not fit the public key can never be verified
+        // against it: what the peer sent is refused as a wrong signature. The id of an
+        // operation does not commit to its signature, so this says nothing on the operation
+        // of that id.
+        if !mip_store.is_operation_keypair_accepted_at(&operation, keypair_acceptance_time) {
             return Err(ProtocolError::WrongSignature);
         }
 
@@ -584,7 +602,35 @@ pub(crate) fn note_operations_from_peer(
         new_operations.retain(|op_id, _| cache_read.checked_operations.peek(op_id).is_none());
     }
 
-    // optimized signature verification
+    // Read, from the public key registry of the final state, the keys of the creators given by
+    // reference. An operation whose key is not there is left aside.
+    let mut registered_keys: PreHashMap<OperationId, PublicKey> = Default::default();
+    let mut unresolved_operations: PreHashSet<OperationId> = Default::default();
+    {
+        let (op_ids, addresses): (Vec<OperationId>, Vec<Address>) = new_operations
+            .iter()
+            .filter(|(_, op)| op.content_creator_pub_key.is_registry_reference())
+            .map(|(op_id, op)| (*op_id, op.content_creator_address))
+            .unzip();
+        if !op_ids.is_empty() {
+            let keys = get_final_registered_public_keys(execution_controller, &addresses);
+            for (op_id, key) in op_ids.into_iter().zip(keys) {
+                match key {
+                    Some(key) => {
+                        registered_keys.insert(op_id, key);
+                    }
+                    None => {
+                        new_operations.remove(&op_id);
+                        unresolved_operations.insert(op_id);
+                    }
+                }
+            }
+        }
+    }
+
+    // optimized signature verification: against the registered key for a creator given by
+    // reference. That key is the one the reference stands for: the creator address derives
+    // from it.
     verify_sigs_batch(
         &new_operations
             .iter()
@@ -592,7 +638,9 @@ pub(crate) fn note_operations_from_peer(
                 (
                     *op_id.get_hash(),
                     op.signature.clone(),
-                    op.content_creator_pub_key.clone(),
+                    registered_keys
+                        .remove(op_id)
+                        .unwrap_or_else(|| op.content_creator_pub_key.clone()),
                 )
             })
             .collect::<Vec<_>>(),
@@ -650,7 +698,7 @@ pub(crate) fn note_operations_from_peer(
         }
     }
 
-    Ok(())
+    Ok(unresolved_operations)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -665,6 +713,7 @@ pub fn start_retrieval_thread(
     internal_sender: MassaSender<OperationHandlerPropagationCommand>,
     peer_cmd_sender: MassaSender<PeerManagementCmd>,
     mip_store: MipStore,
+    execution_controller: Arc<dyn ExecutionController>,
     massa_metrics: MassaMetrics,
 ) -> JoinHandle<()> {
     std::thread::Builder::new()
@@ -690,6 +739,7 @@ pub fn start_retrieval_thread(
                 op_batch_buffer: VecDeque::new(),
                 peer_cmd_sender,
                 mip_store,
+                execution_controller,
                 _massa_metrics: massa_metrics,
             };
             retrieval_thread.run();
@@ -702,8 +752,8 @@ mod tests {
     use super::*;
     use crate::wrap_network::MockActiveConnectionsTraitWrapper;
     use massa_channel::MassaChannel;
+    use massa_execution_exports::MockExecutionController;
     use massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED;
-    use massa_models::operation::OperationId;
     use massa_pool_exports::{MockPoolControllerWrapper, PoolController};
     use massa_signature::KeyPair;
     use massa_versioning::{mips::get_mip_list, versioning::MipStatsConfig};
@@ -713,8 +763,10 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
+    use massa_models::public_key_registry::PUBLIC_KEY_REGISTRY_DATASTORE_KEY;
     use massa_protocol_exports::test_exports::tools::{
         create_call_sc_op_with_too_much_gas, create_execute_sc_op_with_too_much_gas,
+        create_operation_by_registry_reference_with_expire_period,
         create_operation_with_expire_period,
     };
 
@@ -789,6 +841,7 @@ mod tests {
         let thread = RetrievalThread {
             receiver,
             pool_controller: Box::new(MockPoolControllerWrapper::new()),
+            execution_controller: Arc::new(MockExecutionController::new()),
             cache: Arc::new(RwLock::new(OperationCache::new(1000, 1000))),
             asked_operations,
             active_connections: Box::new(active_connections),
@@ -949,6 +1002,7 @@ mod tests {
             &mut pool_controller,
             &test_mip_store(true),
             MassaTime::now(),
+            &MockExecutionController::new(),
         )
         .unwrap();
     }
@@ -972,6 +1026,7 @@ mod tests {
             &mut pool_controller,
             &test_mip_store(true),
             MassaTime::now(),
+            &MockExecutionController::new(),
         )
         .unwrap();
     }
@@ -998,6 +1053,7 @@ mod tests {
             &mut pool_controller,
             &test_mip_store(false),
             MassaTime::now(),
+            &MockExecutionController::new(),
         )
         .unwrap();
         assert!(cache
@@ -1047,6 +1103,7 @@ mod tests {
                     &mut pool_controller,
                     &test_mip_store(mip_0003),
                     MassaTime::now(),
+                    &MockExecutionController::new(),
                 );
                 assert!(
                     matches!(result, Err(ProtocolError::WrongSignature)),
@@ -1062,6 +1119,250 @@ mod tests {
                     .is_none());
             }
         }
+    }
+
+    /// An execution controller whose state holds, in the on-chain public key registry, the keys
+    /// of `registered_final` as of the final state, and the keys of `registered_candidate` as
+    /// of the candidate state only.
+    fn execution_controller_with_public_key_registry(
+        registered_final: Vec<PublicKey>,
+        registered_candidate: Vec<PublicKey>,
+    ) -> MockExecutionController {
+        let mut controller = MockExecutionController::new();
+        controller
+            .expect_get_final_and_active_data_entry()
+            .returning(move |input| {
+                input
+                    .into_iter()
+                    .map(|(address, key)| {
+                        assert_eq!(key, PUBLIC_KEY_REGISTRY_DATASTORE_KEY);
+                        let value_of = |keys: &Vec<PublicKey>| {
+                            keys.iter()
+                                .find(|key| Address::from_public_key(key) == address)
+                                .map(|key| key.to_bytes())
+                        };
+                        let final_value = value_of(&registered_final);
+                        let candidate_value =
+                            final_value.clone().or(value_of(&registered_candidate));
+                        (final_value, candidate_value)
+                    })
+                    .collect()
+            });
+        controller
+    }
+
+    #[test]
+    fn note_operations_from_peer_verifies_operations_by_reference_against_the_registered_keys() {
+        // Three operations signed with version 1 key pairs: one carries its public key, two
+        // give it by a reference to the public key registry. The key of one of the two is in
+        // the registry of the final state.
+        let peer_id = new_peer_id();
+        let registered_keypair = KeyPair::generate(1).unwrap();
+        let unregistered_keypair = KeyPair::generate(1).unwrap();
+        let with_key = create_operation_with_expire_period(&KeyPair::generate(1).unwrap(), 10);
+        let registered =
+            create_operation_by_registry_reference_with_expire_period(&registered_keypair, 10);
+        let unregistered =
+            create_operation_by_registry_reference_with_expire_period(&unregistered_keypair, 10);
+        assert!(registered.content_creator_pub_key.is_registry_reference());
+        // the operation by reference is smaller by the size of the key, less the reference
+        assert_eq!(
+            with_key.serialized_size() - registered.serialized_size(),
+            1953 - 33
+        );
+
+        let (storage, mut cache, mut config, mut sender, mut pool_controller) =
+            note_operations_setup(1);
+        config.max_serialized_operations_size_per_block = 300_000;
+
+        // The operation whose key is not registered is left aside and reported. It is not an
+        // error: the peer is not to blame.
+        let unresolved = note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            vec![with_key.clone(), registered.clone(), unregistered.clone()],
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(true),
+            MassaTime::now(),
+            &execution_controller_with_public_key_registry(
+                vec![registered_keypair.get_public_key()],
+                vec![],
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            unresolved,
+            [unregistered.id]
+                .into_iter()
+                .collect::<PreHashSet<OperationId>>()
+        );
+        for (operation, checked) in [
+            (&with_key, true),
+            (&registered, true),
+            (&unregistered, false),
+        ] {
+            assert_eq!(
+                cache
+                    .read()
+                    .checked_operations
+                    .peek(&operation.id)
+                    .is_some(),
+                checked
+            );
+        }
+    }
+
+    #[test]
+    fn note_operations_from_peer_reads_the_registered_keys_from_the_final_state_only() {
+        // An operation by reference is left aside while the key of its creator is not in the
+        // registry of the final state: when it is recorded as of the candidate state only,
+        // and when the registry entry of the creator holds something else than its key.
+        let peer_id = new_peer_id();
+        let keypair = KeyPair::generate(1).unwrap();
+        let operation = create_operation_by_registry_reference_with_expire_period(&keypair, 10);
+
+        let candidate_only =
+            execution_controller_with_public_key_registry(vec![], vec![keypair.get_public_key()]);
+        let mut other_value = MockExecutionController::new();
+        let other_key_bytes = KeyPair::generate(1).unwrap().get_public_key().to_bytes();
+        other_value
+            .expect_get_final_and_active_data_entry()
+            .returning(move |input| {
+                input
+                    .iter()
+                    .map(|_| (Some(other_key_bytes.clone()), Some(other_key_bytes.clone())))
+                    .collect()
+            });
+
+        for execution_controller in [candidate_only, other_value] {
+            let (storage, mut cache, mut config, mut sender, mut pool_controller) =
+                note_operations_setup(0);
+            config.max_serialized_operations_size_per_block = 300_000;
+            let unresolved = note_operations_from_peer(
+                &storage,
+                &mut cache,
+                &config,
+                vec![operation.clone()],
+                &peer_id,
+                &mut sender,
+                &mut pool_controller,
+                &test_mip_store(true),
+                MassaTime::now(),
+                &execution_controller,
+            )
+            .unwrap();
+            assert_eq!(
+                unresolved,
+                [operation.id]
+                    .into_iter()
+                    .collect::<PreHashSet<OperationId>>()
+            );
+            assert!(cache
+                .read()
+                .checked_operations
+                .peek(&operation.id)
+                .is_none());
+            assert!(storage.read_operations().get(&operation.id).is_none());
+        }
+    }
+
+    #[test]
+    fn note_operations_from_peer_refuses_a_wrong_signature_on_an_operation_by_reference() {
+        // The key of the creator is registered, and the operation carries the signature of
+        // another key pair: it is a wrong signature, as for an operation that carries its key.
+        let peer_id = new_peer_id();
+        let keypair = KeyPair::generate(1).unwrap();
+        let mut operation = create_operation_by_registry_reference_with_expire_period(&keypair, 10);
+        operation.signature = KeyPair::generate(1)
+            .unwrap()
+            .sign(operation.id.get_hash())
+            .unwrap();
+
+        let (storage, mut cache, mut config, mut sender, mut pool_controller) =
+            note_operations_setup(0);
+        config.max_serialized_operations_size_per_block = 300_000;
+        let result = note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            vec![operation.clone()],
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(true),
+            MassaTime::now(),
+            &execution_controller_with_public_key_registry(vec![keypair.get_public_key()], vec![]),
+        );
+        assert!(matches!(result, Err(ProtocolError::WrongSignature)));
+        assert!(cache
+            .read()
+            .checked_operations
+            .peek(&operation.id)
+            .is_none());
+    }
+
+    #[test]
+    fn note_operations_from_peer_accepts_no_reference_outside_of_the_public_key_registry() {
+        let peer_id = new_peer_id();
+        // the registry is never read: the execution controller has no expectation
+        let execution_controller = MockExecutionController::new();
+
+        // Before the activation of MIP-0003 there is no registry: an operation by reference
+        // is ignored, like an operation that carries a version 1 public key.
+        let operation = create_operation_by_registry_reference_with_expire_period(
+            &KeyPair::generate(1).unwrap(),
+            10,
+        );
+        let (storage, mut cache, mut config, mut sender, mut pool_controller) =
+            note_operations_setup(0);
+        config.max_serialized_operations_size_per_block = 300_000;
+        let unresolved = note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            vec![operation.clone()],
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(false),
+            MassaTime::now(),
+            &execution_controller,
+        )
+        .unwrap();
+        assert!(unresolved.is_empty());
+        assert!(cache
+            .read()
+            .checked_operations
+            .peek(&operation.id)
+            .is_none());
+
+        // Version 0 keys are not recorded in the registry: a reference with a version 0
+        // signature can never be verified, it is refused as a wrong signature.
+        let operation = create_operation_by_registry_reference_with_expire_period(
+            &KeyPair::generate(0).unwrap(),
+            10,
+        );
+        let result = note_operations_from_peer(
+            &storage,
+            &mut cache,
+            &config,
+            vec![operation.clone()],
+            &peer_id,
+            &mut sender,
+            &mut pool_controller,
+            &test_mip_store(true),
+            MassaTime::now(),
+            &execution_controller,
+        );
+        assert!(matches!(result, Err(ProtocolError::WrongSignature)));
+        assert!(cache
+            .read()
+            .checked_operations
+            .peek(&operation.id)
+            .is_none());
     }
 
     #[test]
@@ -1089,6 +1390,7 @@ mod tests {
             &mut pool_controller,
             &test_mip_store(true),
             MassaTime::now(),
+            &MockExecutionController::new(),
         )
         .unwrap();
         for operation in operations {
@@ -1119,6 +1421,7 @@ mod tests {
             &mut pool_controller,
             &test_mip_store(false),
             MassaTime::now(),
+            &MockExecutionController::new(),
         )
         .unwrap();
         assert!(cache
