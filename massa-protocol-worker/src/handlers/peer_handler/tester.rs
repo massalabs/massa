@@ -439,6 +439,9 @@ impl Tester {
                                             // );
 
                                             tracing::debug!("{:?}", res);
+                                        } else {
+                                            // not probed: release the address, otherwise it could never be tested again
+                                            db.write().remove_peer_in_test(addr);
                                         }
                                     };
                                 }
@@ -520,6 +523,7 @@ mod tests {
     use std::{net::TcpListener, sync::Arc, time::Instant};
 
     use massa_channel::MassaChannel;
+    use massa_signature::KeyPair;
     use parking_lot::RwLock;
 
     use super::super::models::PeerDB;
@@ -617,5 +621,52 @@ mod tests {
             "the tester connected to our own listener"
         );
         assert!(peer_db.read().get_peers_in_test().is_empty());
+    }
+
+    /// An announced peer we are already connected to is not probed, but it must not stay marked as
+    /// "in test" either: it could then never be tested again, so once banned and unbanned it would
+    /// never become trusted (hence dialable) again.
+    #[test]
+    fn announced_connected_peer_does_not_stay_in_test() {
+        let peer_id = PeerId::from_public_key(KeyPair::generate(0).unwrap().get_public_key());
+        let listener_addr: SocketAddr = "8.8.8.8:31244".parse().unwrap();
+        // inbound connection: same IP as the listener, but another port
+        let connected_addr: SocketAddr = "8.8.8.8:50000".parse().unwrap();
+
+        let mut active_connections = MockActiveConnectionsTrait::new();
+        active_connections.expect_clone_box().returning(move || {
+            let mut active_connections = MockActiveConnectionsTrait::new();
+            active_connections
+                .expect_get_peers_connected()
+                .returning(move || {
+                    HashMap::from([(peer_id, (connected_addr, PeerConnectionType::IN, None))])
+                });
+            Box::new(active_connections)
+        });
+
+        let peer_db = Arc::new(RwLock::new(PeerDB::default()));
+        let (mut tester, test_sender) = start_tester(
+            peer_db.clone(),
+            active_connections,
+            ProtocolConfig::default(),
+        );
+
+        test_sender
+            .send((
+                peer_id,
+                HashMap::from([(listener_addr, TransportType::Tcp)]),
+            ))
+            .unwrap();
+        // closing the channel stops the tester once the announcement is processed
+        drop(test_sender);
+        tester.handler.take().unwrap().join().unwrap();
+
+        let peer_db = peer_db.read();
+        assert!(peer_db.get_tested_addresses().contains_key(&listener_addr));
+        assert!(peer_db.get_peers_in_test().is_empty());
+        assert_eq!(
+            peer_db.get_oldest_peer(Duration::ZERO, peer_db.get_peers_in_test()),
+            Some(listener_addr)
+        );
     }
 }
