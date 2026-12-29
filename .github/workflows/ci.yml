@@ -300,7 +300,10 @@ jobs:
           version: '23.x'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: cargo doc --no-deps --document-private-items
+      # PR and merge queue runs only check that the doc builds: publishing from them would put
+      # unmerged code online
       - uses: JamesIves/github-pages-deploy-action@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           branch: gh-pages
           folder: target/doc
