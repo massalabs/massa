@@ -149,10 +149,63 @@ pub trait ApiServer: MassaApiServer {
     ) -> Result<StopHandle, JsonRpseeError>;
 }
 
+/// HTTP access rules of an API server
+struct HttpAccess {
+    /// CORS headers sent to browsers
+    cors: CorsLayer,
+    /// accepted `Host` patterns
+    hosts: Vec<String>,
+}
+
+impl HttpAccess {
+    /// Access rules of the APIs that can be exposed to the Internet:
+    /// any origin, and any host unless `allow_hosts` is set.
+    fn public(api_config: &APIConfig) -> Self {
+        let cors = CorsLayer::new()
+            // Allow `POST` and `OPTIONS` when accessing the resource
+            .allow_methods([Method::POST, Method::OPTIONS])
+            // Allow requests from any origin
+            .allow_origin(Any)
+            .allow_headers([http::header::CONTENT_TYPE]);
+
+        let hosts = if api_config.allow_hosts.is_empty() {
+            vec!["*:*".to_string()]
+        } else {
+            api_config.allow_hosts.clone()
+        };
+
+        Self { cors, hosts }
+    }
+
+    /// Access rules of the private API: no cross-origin access, and only the loopback hosts,
+    /// the bind address and `allow_hosts_private`.
+    /// Any port is accepted so that the API stays reachable through a forwarded port.
+    fn private(url: &SocketAddr, api_config: &APIConfig) -> Self {
+        let mut hosts = vec![
+            "localhost:*".to_string(),
+            "127.0.0.1:*".to_string(),
+            "[::1]:*".to_string(),
+        ];
+        if !url.ip().is_unspecified() {
+            // `SocketAddr` puts the brackets around IPv6 addresses
+            let bind_addr = SocketAddr::new(url.ip(), 0).to_string();
+            hosts.push(format!("{}:*", bind_addr.trim_end_matches(":0")));
+        }
+        hosts.extend(api_config.allow_hosts_private.iter().cloned());
+
+        Self {
+            // no allowed origin: browsers reject cross-origin requests
+            cors: CorsLayer::new(),
+            hosts,
+        }
+    }
+}
+
 async fn serve<T>(
     api: RpcModule<T>,
     url: &SocketAddr,
     api_config: &APIConfig,
+    access: HttpAccess,
 ) -> Result<StopHandle, JsonRpseeError> {
     let ping_config = PingConfig::new().ping_interval(api_config.ping_interval.to_duration());
     let mut server_builder = ServerBuilder::new()
@@ -174,27 +227,11 @@ async fn serve<T>(
         panic!("wrong server configuration, you can't disable both http and ws");
     }
 
-    let cors = CorsLayer::new()
-        // Allow `POST` and `OPTIONS` when accessing the resource
-        .allow_methods([Method::POST, Method::OPTIONS])
-        // Allow requests from any origin
-        .allow_origin(Any)
-        .allow_headers([http::header::CONTENT_TYPE]);
-
-    let hosts = if api_config.allow_hosts.is_empty() {
-        vec!["*:*"]
-    } else {
-        api_config
-            .allow_hosts
-            .iter()
-            .map(|hostname| hostname.as_str())
-            .collect()
-    };
-
-    let allowed_hosts = HostFilterLayer::new(hosts).expect("failed to build allowed hosts filter");
+    let allowed_hosts =
+        HostFilterLayer::new(access.hosts).expect("failed to build allowed hosts filter");
 
     let middleware = tower::ServiceBuilder::new()
-        .layer(cors)
+        .layer(access.cors)
         .layer(allowed_hosts);
 
     let server = server_builder

@@ -117,7 +117,8 @@ impl RpcServer for API<Public> {
         url: &SocketAddr,
         api_config: &APIConfig,
     ) -> Result<StopHandle, JsonRpseeError> {
-        crate::serve(self.into_rpc(), url, api_config).await
+        let access = crate::HttpAccess::public(api_config);
+        crate::serve(self.into_rpc(), url, api_config, access).await
     }
 }
 
@@ -140,6 +141,10 @@ impl MassaRpcServer for API<Public> {
     async fn get_slots_transfers(&self, slots: Vec<Slot>) -> RpcResult<Vec<Vec<Transfer>>> {
         use massa_api_exports::execution::TransferContext;
         use std::str::FromStr;
+
+        if slots.len() as u64 > self.0.api_settings.max_arguments {
+            return Err(ApiError::BadRequest("too many arguments".into()).into());
+        }
 
         let mut res: Vec<Vec<Transfer>> = Vec::with_capacity(slots.len());
         for slot in slots {
@@ -915,6 +920,10 @@ impl MassaRpcServer for API<Public> {
     /// get blocks
     /// Returns only active blocks are returned
     async fn get_blocks(&self, mut ids: Vec<BlockId>) -> RpcResult<Vec<BlockInfo>> {
+        if ids.len() as u64 > self.0.api_settings.max_arguments {
+            return Err(ApiError::BadRequest("too many arguments".into()).into());
+        }
+
         let mut blocks: Vec<Block> = Vec::with_capacity(ids.len());
         {
             let block_storage_lock = self.0.storage.read_blocks();

@@ -28,8 +28,11 @@
     max_subscriptions_per_connection = 100
     # max length for logging for requests and responses. Logs bigger than this limit will be truncated
     max_log_length = 4096
-    # host filtering
+    # host filtering of the public APIs (`bind_public` and `bind_api`). Empty means any host
     allow_hosts = []
+    # hosts accepted by the private API (`bind_private`), in addition to localhost, 127.0.0.1, [::1] and the `bind_private` address.
+    # Needed to reach it through another name or address, e.g. when it is bound to 0.0.0.0. Format: "host:port", or "host:*" for any port
+    allow_hosts_private = []
     # batch request limit. 0 means disabled
     batch_request_limit = 16
     # the interval at which `Ping` frames are submitted in milliseconds

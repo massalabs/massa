@@ -323,6 +323,60 @@ async fn get_blocks() {
 }
 
 #[tokio::test]
+async fn get_blocks_max_arguments() {
+    let addr: SocketAddr = "[::]:5081".parse().unwrap();
+    let (mut api_public, mut config) = start_public_api(addr);
+    config.max_arguments = 2;
+    api_public.0.api_settings = config;
+
+    let block = create_block(&KeyPair::generate(0).unwrap());
+    api_public.0.storage.store_block(block.clone());
+
+    // only the request within the limit reaches the consensus controller
+    let mut consensus_ctrl = MockConsensusController::new();
+    consensus_ctrl
+        .expect_get_block_statuses()
+        .times(1)
+        .returning(|param| param.iter().map(|_| BlockGraphStatus::Final).collect());
+    api_public.0.consensus_controller = Box::new(consensus_ctrl);
+
+    let blocks = api_public.get_blocks(vec![block.id; 2]).await.unwrap();
+    assert_eq!(blocks.len(), 2);
+
+    let error = api_public.get_blocks(vec![block.id; 3]).await.unwrap_err();
+    assert_eq!(error.message(), "Bad request: too many arguments");
+}
+
+#[cfg(feature = "execution-trace")]
+#[tokio::test]
+async fn get_slots_transfers_max_arguments() {
+    let addr: SocketAddr = "[::]:5082".parse().unwrap();
+    let (mut api_public, mut config) = start_public_api(addr);
+    config.max_arguments = 2;
+    api_public.0.api_settings = config;
+
+    // only the request within the limit reaches the consensus controller
+    let mut consensus_ctrl = MockConsensusController::new();
+    consensus_ctrl
+        .expect_get_blockclique_block_at_slot()
+        .times(2)
+        .returning(|_| None);
+    api_public.0.consensus_controller = Box::new(consensus_ctrl);
+
+    let transfers = api_public
+        .get_slots_transfers(vec![Slot::new(1, 0); 2])
+        .await
+        .unwrap();
+    assert_eq!(transfers.len(), 2);
+
+    let error = api_public
+        .get_slots_transfers(vec![Slot::new(1, 0); 3])
+        .await
+        .unwrap_err();
+    assert_eq!(error.message(), "Bad request: too many arguments");
+}
+
+#[tokio::test]
 async fn get_blockclique_block_by_slot() {
     let addr: SocketAddr = "[::]:5007".parse().unwrap();
     let (mut api_public, config) = start_public_api(addr);

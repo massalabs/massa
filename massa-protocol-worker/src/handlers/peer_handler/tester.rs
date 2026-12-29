@@ -477,11 +477,9 @@ impl Tester {
                             continue;
                         }
                         //Don't test our local addresses
-                        for (local_addr, _transport) in protocol_config.listeners.iter() {
-                            if listener == *local_addr {
-                                db.write().remove_peer_in_test(&listener);
-                                continue;
-                            }
+                        if protocol_config.listeners.iter().any(|(local_addr, _transport)| listener == *local_addr) {
+                            db.write().remove_peer_in_test(&listener);
+                            continue;
                         }
                         //Don't test our proper ip
                         if let Some(ip) = protocol_config.routable_ip {
@@ -522,7 +520,7 @@ impl Tester {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::{net::TcpListener, sync::Arc, time::Instant};
 
     use massa_channel::MassaChannel;
     use massa_signature::KeyPair;
@@ -531,6 +529,99 @@ mod tests {
     use super::super::models::PeerDB;
     use super::*;
     use crate::{wrap_network::MockActiveConnectionsTrait, wrap_peer_db::PeerDBTrait};
+
+    type TestSender = MassaSender<(PeerId, HashMap<SocketAddr, TransportType>)>;
+
+    fn start_tester(
+        peer_db: SharedPeerDB,
+        active_connections: MockActiveConnectionsTrait,
+        config: ProtocolConfig,
+    ) -> (Tester, TestSender) {
+        let (sender_blocks, _blocks) = MassaChannel::new("blocks".to_string(), None);
+        let (sender_endorsements, _endorsements) =
+            MassaChannel::new("endorsements".to_string(), None);
+        let (sender_operations, _operations) = MassaChannel::new("operations".to_string(), None);
+        let (sender_peers, _peers) = MassaChannel::new("peers".to_string(), None);
+        let (test_sender, test_receiver) = MassaChannel::new("test_sender".to_string(), None);
+
+        let tester = Tester::new(
+            peer_db,
+            Box::new(active_connections),
+            config,
+            test_receiver,
+            MessagesHandler {
+                id_deserializer: massa_serialization::U64VarIntDeserializer::new(
+                    std::ops::Bound::Included(0),
+                    std::ops::Bound::Included(u64::MAX),
+                ),
+                sender_blocks,
+                sender_endorsements,
+                sender_operations,
+                sender_peers,
+            },
+            HashMap::new(),
+            1,
+            MassaMetrics::new(
+                false,
+                "0.0.0.0:9898".parse().unwrap(),
+                32,
+                Duration::from_secs(5),
+            )
+            .0,
+        );
+        (tester, test_sender)
+    }
+
+    /// The periodic retest must skip our own listeners instead of connecting to ourselves.
+    #[test]
+    fn periodic_retest_skips_local_listener() {
+        let local_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        local_listener.set_nonblocking(true).unwrap();
+        let local_addr = local_listener.local_addr().unwrap();
+
+        let mut active_connections = MockActiveConnectionsTrait::new();
+        active_connections.expect_clone_box().returning(|| {
+            let mut active_connections = MockActiveConnectionsTrait::new();
+            active_connections
+                .expect_get_peers_connected()
+                .returning(HashMap::new);
+            Box::new(active_connections)
+        });
+
+        let first_test = MassaTime::now();
+        let peer_db = Arc::new(RwLock::new(PeerDB::default()));
+        peer_db
+            .write()
+            .insert_tested_address(&local_addr, first_test);
+
+        let (mut tester, test_sender) = start_tester(
+            peer_db.clone(),
+            active_connections,
+            ProtocolConfig {
+                listeners: HashMap::from([(local_addr, TransportType::Tcp)]),
+                test_oldest_peer_cooldown: MassaTime::from_millis(0),
+                tester_timeout: MassaTime::from_millis(200),
+                ..Default::default()
+            },
+        );
+
+        // wait for the periodic retest (every 2 seconds without message) to select the address
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while peer_db.read().get_tested_addresses()[&local_addr] == first_test {
+            assert!(Instant::now() < deadline, "periodic retest never happened");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // closing the channel stops the tester once the retest is over
+        drop(test_sender);
+        tester.handler.take().unwrap().join().unwrap();
+
+        assert_eq!(
+            local_listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock,
+            "the tester connected to our own listener"
+        );
+        assert!(peer_db.read().get_peers_in_test().is_empty());
+    }
 
     /// An announced peer we are already connected to is not probed, but it must not stay marked as
     /// "in test" either: it could then never be tested again, so once banned and unbanned it would
@@ -554,37 +645,10 @@ mod tests {
         });
 
         let peer_db = Arc::new(RwLock::new(PeerDB::default()));
-        let (sender_blocks, _blocks) = MassaChannel::new("blocks".to_string(), None);
-        let (sender_endorsements, _endorsements) =
-            MassaChannel::new("endorsements".to_string(), None);
-        let (sender_operations, _operations) = MassaChannel::new("operations".to_string(), None);
-        let (sender_peers, _peers) = MassaChannel::new("peers".to_string(), None);
-        let (test_sender, test_receiver) = MassaChannel::new("test_sender".to_string(), None);
-
-        let mut tester = Tester::new(
+        let (mut tester, test_sender) = start_tester(
             peer_db.clone(),
-            Box::new(active_connections),
+            active_connections,
             ProtocolConfig::default(),
-            test_receiver,
-            MessagesHandler {
-                id_deserializer: massa_serialization::U64VarIntDeserializer::new(
-                    std::ops::Bound::Included(0),
-                    std::ops::Bound::Included(u64::MAX),
-                ),
-                sender_blocks,
-                sender_endorsements,
-                sender_operations,
-                sender_peers,
-            },
-            HashMap::new(),
-            1,
-            MassaMetrics::new(
-                false,
-                "0.0.0.0:9898".parse().unwrap(),
-                32,
-                Duration::from_secs(5),
-            )
-            .0,
         );
 
         test_sender

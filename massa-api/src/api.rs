@@ -53,7 +53,8 @@ impl ApiServer for API<ApiV2> {
         url: &SocketAddr,
         api_config: &APIConfig,
     ) -> Result<StopHandle, JsonRpseeError> {
-        crate::serve(self.into_rpc(), url, api_config).await
+        let access = crate::HttpAccess::public(api_config);
+        crate::serve(self.into_rpc(), url, api_config, access).await
     }
 }
 
