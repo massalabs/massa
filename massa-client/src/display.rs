@@ -217,7 +217,7 @@ impl Output for &str {
 
 impl Output for NodeStatus {
     fn pretty_print(&self) {
-        println!("Node's ID: {}", Style::Id.style(self.node_id));
+        println!("Node's ID: {}", Style::Id.style(self.node_id.clone()));
         if self.node_ip.is_some() {
             println!(
                 "Node's IP: {}",
@@ -540,11 +540,11 @@ impl Output for Vec<OperationInfo> {
             }
             println!(
                 "Signature: {}",
-                Style::Signature.style(info.operation.signature)
+                Style::Signature.style(info.operation.signature.clone())
             );
             println!(
                 "Creator pubkey: {}",
-                Style::Wallet.style(info.operation.content_creator_pub_key)
+                Style::Wallet.style(info.operation.content_creator_pub_key.clone())
             );
             println!(
                 "Creator address: {}",

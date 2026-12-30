@@ -16,6 +16,7 @@ use massa_protocol_exports::{ProtocolConfig, ProtocolError};
 use massa_serialization::{DeserializeError, Deserializer};
 use massa_storage::Storage;
 use massa_time::MassaTime;
+use massa_versioning::versioning::MipStore;
 use tracing::{debug, info, warn};
 
 use crate::{
@@ -47,6 +48,7 @@ pub struct RetrievalThread {
     config: ProtocolConfig,
     storage: Storage,
     peer_cmd_sender: MassaSender<PeerManagementCmd>,
+    mip_store: MipStore,
     metrics: MassaMetrics,
     endorsement_message_deserializer: EndorsementMessageDeserializer,
 }
@@ -152,6 +154,7 @@ impl RetrievalThread {
                     &self.config,
                     &self.internal_sender,
                     self.pool_controller.as_mut(),
+                    &self.mip_store,
                 ) {
                     warn!(
                         "peer {} sent us critically incorrect endorsements, \
@@ -185,6 +188,7 @@ impl RetrievalThread {
 ///
 /// Checks performed:
 /// - Valid signature.
+/// - Key pair version accepted at the endorsement slot (peer offense if it is not).
 /// - Endorsement slot not too far in the future (peer offense if it is).
 /// - The creator is the endorser drawn for the endorsement's `(slot, index)` pair, when the draws
 ///   of that slot are locally available.
@@ -200,6 +204,7 @@ pub(crate) fn note_endorsements_from_peer(
     config: &ProtocolConfig,
     endorsement_propagation_sender: &MassaSender<EndorsementHandlerPropagationCommand>,
     pool_controller: &mut dyn PoolController,
+    mip_store: &MipStore,
 ) -> Result<(), ProtocolError> {
     let mut new_endorsements = PreHashMap::with_capacity(endorsements.len());
     let mut all_endorsement_ids = PreHashSet::with_capacity(endorsements.len());
@@ -228,8 +233,8 @@ pub(crate) fn note_endorsements_from_peer(
         .map(|endorsement| {
             (
                 endorsement.compute_signed_hash(config.chain_id),
-                endorsement.signature,
-                endorsement.content_creator_pub_key,
+                endorsement.signature.clone(),
+                endorsement.content_creator_pub_key.clone(),
             )
         })
         .collect::<Vec<_>>();
@@ -266,6 +271,16 @@ pub(crate) fn note_endorsements_from_peer(
                 slot, err
             ))
         })?;
+        // The key pair version of an endorsement must be accepted at its slot. This does not
+        // depend on our clock: an endorsement that fails it is invalid for every node.
+        if !mip_store.is_keypair_version_accepted_at(endorsement.keypair_version(), slot_timestamp)
+        {
+            return Err(ProtocolError::GeneralProtocolError(format!(
+                "Endorsement key pair version {} is not accepted at slot {}",
+                endorsement.keypair_version(),
+                slot
+            )));
+        }
         if slot_timestamp > now.saturating_add(slot_acceptance_margin) {
             return Err(ProtocolError::GeneralProtocolError(format!(
                 "Endorsement slot {} is too far in the future",
@@ -388,6 +403,7 @@ pub fn start_retrieval_thread(
     pool_controller: Box<dyn PoolController>,
     config: ProtocolConfig,
     storage: Storage,
+    mip_store: MipStore,
     metrics: MassaMetrics,
 ) -> JoinHandle<()> {
     let endorsement_message_deserializer =
@@ -410,6 +426,7 @@ pub fn start_retrieval_thread(
                 pool_controller,
                 config,
                 storage,
+                mip_store,
                 metrics,
                 endorsement_message_deserializer,
             };

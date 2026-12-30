@@ -129,8 +129,9 @@ pub(crate) fn ban_nodes_by_ids(
     //TODO: Change when unify node id and peer id
     let peer_ids = node_ids
         .into_iter()
-        .map(|id| {
-            NodeId::from_str(&id).map(|node_id| PeerId::from_public_key(node_id.get_public_key()))
+        .map(|id| -> Result<PeerId, GrpcError> {
+            let node_id = NodeId::from_str(&id)?;
+            Ok(PeerId::try_from_public_key(node_id.get_public_key())?)
         })
         .collect::<Result<Vec<_>, _>>()?;
 
@@ -457,8 +458,9 @@ pub(crate) fn unban_nodes_by_ids(
     //TODO: Change when unify node id and peer id
     let peer_ids = node_ids
         .into_iter()
-        .map(|id| {
-            NodeId::from_str(&id).map(|node_id| PeerId::from_public_key(node_id.get_public_key()))
+        .map(|id| -> Result<PeerId, GrpcError> {
+            let node_id = NodeId::from_str(&id)?;
+            Ok(PeerId::try_from_public_key(node_id.get_public_key())?)
         })
         .collect::<Result<Vec<_>, _>>()?;
 

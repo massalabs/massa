@@ -35,6 +35,7 @@ pub(crate) async fn send_operations(
     let protocol_controller = grpc.protocol_controller.clone();
     let config = grpc.grpc_config.clone();
     let storage = grpc.storage.clone_without_refs();
+    let mip_store = grpc.keypair_factory.mip_store.clone();
 
     // Create a channel for sending responses to the client
     let (tx, rx) = tokio::sync::mpsc::channel(config.max_channel_size);
@@ -123,6 +124,13 @@ pub(crate) async fn send_operations(
 
                                             if res_operation.content.fee.checked_sub(config.minimal_fees).is_none() {
                                                 return Err(GrpcError::InvalidArgument("Operation fee is lower than the minimal fee. Your operation will never be included in a block.".into()));
+                                            }
+
+                                            if !mip_store.is_keypair_version_accepted_at(res_operation.keypair_version(), now) {
+                                                return Err(GrpcError::InvalidArgument(format!(
+                                                    "Operation key pair version {} is not accepted at this time.",
+                                                    res_operation.keypair_version()
+                                                )));
                                             }
 
                                             if rest.is_empty() {

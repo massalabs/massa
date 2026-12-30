@@ -350,7 +350,7 @@ mod tests {
                 let ids_vec = [keypair1.get_public_key(), keypair2.get_public_key()];
                 let iter = peers.iter().zip(ids_vec.iter());
                 for ((peer_id, message_listeners), public_key) in iter {
-                    assert_eq!(peer_id, &PeerId::from_public_key(*public_key));
+                    assert_eq!(peer_id, &PeerId::from_public_key(public_key.clone()));
                     assert_eq!(message_listeners.len(), 1);
                     for (addr, transport) in listeners.iter() {
                         assert!(message_listeners.contains_key(addr));

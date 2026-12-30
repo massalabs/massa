@@ -11,12 +11,7 @@ use massa_protocol_exports::{
 use massa_serialization::U64VarIntDeserializer;
 use massa_signature::KeyPair;
 use massa_storage::Storage;
-use massa_time::MassaTime;
-use massa_versioning::{
-    keypair_factory::KeyPairFactory,
-    versioning::MipStore,
-    versioning_factory::{FactoryStrategy, VersioningFactory},
-};
+use massa_versioning::versioning::MipStore;
 use parking_lot::RwLock;
 use peernet::{
     config::{PeerNetCategoryInfo, PeerNetConfiguration},
@@ -24,6 +19,9 @@ use peernet::{
 };
 use std::{collections::HashMap, fs::read_to_string, ops::Bound::Included, sync::Arc};
 use tracing::{debug, log::warn};
+
+/// Version of the key pair that identifies a node on the network
+const NODE_KEYPAIR_VERSION: u64 = 0;
 
 use crate::{
     connectivity::{start_connectivity_thread, ConnectivityCommand},
@@ -225,17 +223,25 @@ pub fn start_protocol_controller(
         serde_json::from_slice::<KeyPair>(keypair_bs58_check_encoded.as_bytes())?
     } else {
         // node file does not exist: generate the key and save it
-        // MERGE TODO
-        let keypair_factory = KeyPairFactory {
-            mip_store: mip_store.clone(),
-        };
-        let now = MassaTime::now();
-        let keypair = keypair_factory.create(&(), FactoryStrategy::At(now))?;
+        //
+        // The node key pair is a version 0 key pair whatever the active MIPs: the handshake
+        // and the bootstrap exchange carry version 0 signatures of a fixed size
+        // (`SIGNATURE_DESER_SIZE`), and a peer id is a version 0 public key.
+        let keypair = KeyPair::generate(NODE_KEYPAIR_VERSION)
+            .map_err(|err| ProtocolError::GeneralProtocolError(err.to_string()))?;
         if let Err(e) = std::fs::write(&config.keypair_file, serde_json::to_string(&keypair)?) {
             warn!("could not generate node key file: {}", e);
         }
         keypair
     };
+    if keypair.get_version() != NODE_KEYPAIR_VERSION {
+        return Err(ProtocolError::GeneralProtocolError(format!(
+            "the node key pair in {} is of version {}: a node key pair must be of version {}",
+            config.keypair_file.display(),
+            keypair.get_version(),
+            NODE_KEYPAIR_VERSION
+        )));
+    }
 
     let mut peernet_config = PeerNetConfiguration::default(
         MassaHandshake::new(peer_db.clone(), config.clone()),
