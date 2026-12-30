@@ -1479,7 +1479,7 @@ async fn send_operations_low_fee() {
 
 #[tokio::test]
 async fn send_operations_gas_over_block_limit() {
-    let addr: SocketAddr = "[::]:4001".parse().unwrap();
+    let addr: SocketAddr = "[::]:4015".parse().unwrap();
     let mut public_server = grpc_public_service(&addr);
     // the raw max_gas of the operations below fits under the block gas limit,
     // only the mandatory overheads push their total gas usage above it
@@ -1979,7 +1979,7 @@ async fn send_blocks() {
 #[cfg(feature = "execution-trace")]
 #[tokio::test]
 async fn new_slot_transfers_default_finality() {
-    let addr: SocketAddr = "[::]:4033".parse().unwrap();
+    let addr: SocketAddr = "[::]:4023".parse().unwrap();
     let mut public_server = grpc_public_service(&addr);
     let config = public_server.grpc_config.clone();
 
