@@ -1,5 +1,6 @@
 use std::{
     collections::{HashMap, HashSet},
+    sync::Arc,
     thread::JoinHandle,
     time::Instant,
 };
@@ -25,6 +26,7 @@ use crossbeam::{
 };
 use massa_channel::{receiver::MassaReceiver, sender::MassaSender};
 use massa_consensus_exports::ConsensusController;
+use massa_execution_exports::ExecutionController;
 use massa_logging::massa_trace;
 use massa_metrics::MassaMetrics;
 use massa_models::{
@@ -110,6 +112,7 @@ pub struct RetrievalThread {
     config: ProtocolConfig,
     storage: Storage,
     mip_store: MipStore,
+    execution_controller: Arc<dyn ExecutionController>,
     massa_metrics: MassaMetrics,
     operation_id_serializer: OperationIdSerializer,
 }
@@ -984,9 +987,10 @@ impl RetrievalThread {
 
         // Here we know that we were looking for that block's operations and that the sender node sent us some of the missing ones.
 
-        // The key pair version of the operations of a block must be accepted at the slot of the
-        // block. The block's operation IDs commit to the public keys of its operations: if one of
-        // them is of a version that is not accepted at that slot, the block is invalid, and its
+        // The form of the public key of the operations of a block (a key of some version, or a
+        // reference to the public key registry) must be accepted at the slot of the block. The
+        // block's operation IDs commit to the public keys of its operations: if one of them is
+        // of a form that is not accepted at that slot, the block is invalid, and its
         // operations must not be noted nor propagated.
         let block_slot = wishlist_info
             .header
@@ -1011,13 +1015,13 @@ impl RetrievalThread {
             }
         };
         if let Some(operation) = operations.values().find(|op| {
-            !self.mip_store.is_keypair_version_accepted_at(
-                op.content_creator_pub_key.get_version(),
+            !self.mip_store.is_operation_public_key_accepted_at(
+                &op.content_creator_pub_key,
                 block_slot_timestamp,
             )
         }) {
             warn!(
-                "Block {} holds operation {} of key pair version {}, which is not accepted at slot {}.",
+                "Block {} holds operation {} of public key version {}, which is not accepted at slot {}.",
                 block_id,
                 operation.id,
                 operation.content_creator_pub_key.get_version(),
@@ -1028,7 +1032,7 @@ impl RetrievalThread {
         }
 
         // Check the validity of the received operations.
-        if let Err(err) = note_operations_from_peer(
+        let unresolved_operations = match note_operations_from_peer(
             &self.storage,
             &mut self.operation_cache,
             &self.config,
@@ -1038,26 +1042,44 @@ impl RetrievalThread {
             &mut self.pool_controller,
             &self.mip_store,
             block_slot_timestamp,
+            self.execution_controller.as_ref(),
         ) {
-            if is_block_intrinsic_operation_failure(&err) {
-                // The failure is fully determined by operation contents that the block's operation IDs
-                // already commit to: no peer can ever deliver a valid version of this block.
-                // Stop retrieving it instead of asking around forever.
+            Ok(unresolved_operations) => unresolved_operations,
+            Err(err) => {
+                if is_block_intrinsic_operation_failure(&err) {
+                    // The failure is fully determined by operation contents that the block's operation IDs
+                    // already commit to: no peer can ever deliver a valid version of this block.
+                    // Stop retrieving it instead of asking around forever.
+                    warn!(
+                        "block id {} is invalid: one of the operations it commits to failed a content-level check: {}",
+                        block_id, err
+                    );
+                    self.mark_block_as_invalid(&block_id);
+                    return;
+                }
                 warn!(
-                    "block id {} is invalid: one of the operations it commits to failed a content-level check: {}",
-                    block_id, err
+                    "Peer id {} sent us operations for block id {} but they failed validity checks: {}",
+                    from_peer_id, block_id, err
                 );
-                self.mark_block_as_invalid(&block_id);
+                if let Err(err) = self.ban_peers(&[from_peer_id]) {
+                    warn!("Error while banning peer {} err: {:?}", from_peer_id, err);
+                }
                 return;
             }
-            warn!(
-                "Peer id {} sent us operations for block id {} but they failed validity checks: {}",
-                from_peer_id, block_id, err
+        };
+
+        // Operations whose creator is given by a reference to the public key registry, and
+        // whose key is not in the registry of our final state, were left aside: nothing is
+        // known of their signature and they must not be stored. The block is not invalid and
+        // the peer is not to blame: our final state may be behind the one of the creator of
+        // the block. The block stays incomplete.
+        if !unresolved_operations.is_empty() {
+            debug!(
+                "Block {}: the public key of the creator of {} operation(s) is not in the public key registry of the final state yet",
+                block_id,
+                unresolved_operations.len()
             );
-            if let Err(err) = self.ban_peers(&[from_peer_id]) {
-                warn!("Error while banning peer {} err: {:?}", from_peer_id, err);
-            }
-            return;
+            operations.retain(|op_id, _| !unresolved_operations.contains(op_id));
         }
 
         // add received operations to local storage and claim ref
@@ -1073,6 +1095,10 @@ impl RetrievalThread {
             self.cache
                 .write()
                 .insert_peer_known_block(&from_peer_id, &[block_id], true);
+        } else if !unresolved_operations.is_empty() {
+            // The peer sent us operations that we cannot verify yet. Its ask is left pending:
+            // the missing operations are asked again when it times out, and by then our final
+            // state may hold the keys.
         } else {
             // otherwise, we should remove the current peer ask only and mark it as not knowing the block
             // because it did not send us everything
@@ -1352,40 +1378,42 @@ impl RetrievalThread {
             return None;
         }
 
-        // Check that the operations we know about only carry key pair versions accepted at the
-        // slot of the block. If one does not, the block is invalid.
+        // Check that the operations we know about only carry public keys of a form (a key of
+        // some version, or a reference to the public key registry) accepted at the slot of
+        // the block. If one does not, the block is invalid.
         let block_slot = wishlist_info
             .header
             .as_ref()
             .expect("header presence in wishlist should have been checked above")
             .content
             .slot;
-        let max_operation_keypair_version = {
-            let ops = wishlist_info.storage.read_operations();
-            claimed_ops
-                .iter()
-                .filter_map(|op_id| {
-                    ops.get(op_id)
-                        .map(|op| op.content_creator_pub_key.get_version())
-                })
-                .max()
-        };
-        if let Some(keypair_version) = max_operation_keypair_version {
-            let accepted = get_block_slot_timestamp(
+        if !claimed_ops.is_empty() {
+            let block_slot_timestamp = get_block_slot_timestamp(
                 self.config.thread_count,
                 self.config.t0,
                 self.config.genesis_timestamp,
                 block_slot,
             )
-            .map(|timestamp| {
-                self.mip_store
-                    .is_keypair_version_accepted_at(keypair_version, timestamp)
-            })
-            .unwrap_or(false);
-            if !accepted {
+            .ok();
+            let refused_public_key_version = {
+                let ops = wishlist_info.storage.read_operations();
+                claimed_ops
+                    .iter()
+                    .filter_map(|op_id| ops.get(op_id))
+                    .find(|op| {
+                        !block_slot_timestamp.is_some_and(|timestamp| {
+                            self.mip_store.is_operation_public_key_accepted_at(
+                                &op.content_creator_pub_key,
+                                timestamp,
+                            )
+                        })
+                    })
+                    .map(|op| op.content_creator_pub_key.get_version())
+            };
+            if let Some(public_key_version) = refused_public_key_version {
                 warn!(
-                    "Block {} holds an operation of key pair version {}, which is not accepted at slot {}.",
-                    block_id, keypair_version, block_slot
+                    "Block {} holds an operation of public key version {}, which is not accepted at slot {}.",
+                    block_id, public_key_version, block_slot
                 );
 
                 // stop retrieving the block
@@ -1483,6 +1511,7 @@ pub fn start_retrieval_thread(
     cache: SharedBlockCache,
     storage: Storage,
     mip_store: MipStore,
+    execution_controller: Arc<dyn ExecutionController>,
     massa_metrics: MassaMetrics,
 ) -> JoinHandle<()> {
     let block_message_serializer =
@@ -1511,6 +1540,7 @@ pub fn start_retrieval_thread(
                 config,
                 storage,
                 mip_store,
+                execution_controller,
                 massa_metrics,
                 operation_id_serializer: OperationIdSerializer::new(),
             };

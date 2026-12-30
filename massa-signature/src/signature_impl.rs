@@ -7,7 +7,7 @@ use aws_lc_rs::signature::{
 };
 use ed25519_dalek::{Signer, Verifier};
 
-use massa_hash::Hash;
+use massa_hash::{Hash, HASH_SIZE_BYTES};
 use massa_serialization::{
     DeserializeError, Deserializer, Serializer, U64VarIntDeserializer, U64VarIntSerializer,
 };
@@ -614,14 +614,26 @@ impl<'de> ::serde::Deserialize<'de> for KeyPair {
 ///
 /// * version 0: Ed25519
 /// * version 1: ML-DSA-65 (FIPS 204), post-quantum
-#[transition::versioned(versions("0", "1"))]
+/// * version 127 ([`PUBLIC_KEY_REGISTRY_REFERENCE_VERSION`]): not a key but a reference to a
+///   key recorded in the on-chain public key registry, given by the hash of the bytes of that
+///   key. It stands for the key where the key itself would be too large to repeat, and
+///   signatures cannot be verified against it: the registered key has to be read first.
+#[transition::versioned(versions("0", "1", "127"))]
 #[derive(Clone, PartialEq, Eq)]
 pub struct PublicKey {
     #[transition::field(versions("0"))]
     ed25519: ed25519_dalek::VerifyingKey,
     #[transition::field(versions("1"))]
     mldsa: MlDsaPublicKeyBytes,
+    #[transition::field(versions("127"))]
+    registered: Hash,
 }
+
+/// Version of a `PublicKey` that is a reference to a key of the on-chain public key registry.
+///
+/// Key pair versions count up from 0. The reference is not a key pair version: it takes the
+/// highest version that still serializes on one byte, to stay clear of them.
+pub const PUBLIC_KEY_REGISTRY_REFERENCE_VERSION: u64 = 127;
 
 /// A version 0 (Ed25519) public key is 32 bytes and can be copied. `PublicKey`, which can be
 /// of any version, cannot: the keys of the later versions are large and kept on the heap.
@@ -633,6 +645,7 @@ impl std::hash::Hash for PublicKey {
         match self {
             PublicKey::PublicKeyV0(pubkey) => pubkey.hash(state),
             PublicKey::PublicKeyV1(pubkey) => pubkey.hash(state),
+            PublicKey::PublicKeyV127(pubkey) => pubkey.hash(state),
         }
     }
 }
@@ -676,6 +689,7 @@ impl std::fmt::Display for PublicKey {
         match self {
             PublicKey::PublicKeyV0(pubkey) => pubkey.fmt(f),
             PublicKey::PublicKeyV1(pubkey) => pubkey.fmt(f),
+            PublicKey::PublicKeyV127(pubkey) => pubkey.fmt(f),
         }
     }
 }
@@ -728,11 +742,64 @@ impl PublicKey {
         match self {
             PublicKey::PublicKeyV0(_) => <PublicKey!["0"]>::VERSION,
             PublicKey::PublicKeyV1(_) => <PublicKey!["1"]>::VERSION,
+            PublicKey::PublicKeyV127(_) => <PublicKey!["127"]>::VERSION,
+        }
+    }
+
+    /// Reference to this public key in the on-chain public key registry: the hash of its bytes.
+    ///
+    /// The reference says nothing on whether the key is registered. The reference of a
+    /// reference is itself.
+    ///
+    /// # Example
+    /// ```
+    /// # use massa_signature::KeyPair;
+    /// let public_key = KeyPair::generate(1).unwrap().get_public_key();
+    /// let reference = public_key.registry_reference();
+    /// assert!(reference.is_registry_reference());
+    /// assert!(reference.is_registry_reference_to(&public_key));
+    /// assert!(reference.to_bytes().len() < public_key.to_bytes().len());
+    /// ```
+    pub fn registry_reference(&self) -> PublicKey {
+        match self {
+            PublicKey::PublicKeyV127(_) => self.clone(),
+            _ => PublicKey::PublicKeyV127(PublicKeyV127 {
+                registered: Hash::compute_from(&self.to_bytes()),
+            }),
+        }
+    }
+
+    /// Whether this is a reference to a key of the on-chain public key registry, not a key
+    pub fn is_registry_reference(&self) -> bool {
+        matches!(self, PublicKey::PublicKeyV127(_))
+    }
+
+    /// If this is a reference to a key of the on-chain public key registry, the hash of the
+    /// bytes of the key it refers to
+    pub fn registry_reference_hash(&self) -> Option<Hash> {
+        match self {
+            PublicKey::PublicKeyV127(reference) => Some(reference.registered),
+            _ => None,
+        }
+    }
+
+    /// Whether this is a registry reference to `public_key`, which must be a key and not
+    /// itself a reference
+    pub fn is_registry_reference_to(&self, public_key: &PublicKey) -> bool {
+        match self {
+            PublicKey::PublicKeyV127(reference) => {
+                !public_key.is_registry_reference()
+                    && reference.registered == Hash::compute_from(&public_key.to_bytes())
+            }
+            _ => false,
         }
     }
 
     /// Checks if the `Signature` associated with data bytes
-    /// was produced with the `KeyPair` associated to given `PublicKey`
+    /// was produced with the `KeyPair` associated to given `PublicKey`.
+    ///
+    /// A reference to the public key registry verifies nothing: the caller has to read the
+    /// registered key and verify against that key.
     pub fn verify_signature(
         &self,
         hash: &Hash,
@@ -745,6 +812,9 @@ impl PublicKey {
             (PublicKey::PublicKeyV1(pubkey), Signature::SignatureV1(signature)) => {
                 pubkey.verify_signature(hash, signature)
             }
+            (PublicKey::PublicKeyV127(_), _) => Err(MassaSignatureError::SignatureError(
+                "Signature verification failed: the public key is a reference to the public key registry, the registered key is needed".to_string(),
+            )),
             _ => Err(MassaSignatureError::SignatureError(
                 "Signature verification failed: the public key and the signature are of different versions".to_string(),
             )),
@@ -765,6 +835,7 @@ impl PublicKey {
         match self {
             PublicKey::PublicKeyV0(pubkey) => pubkey.to_bytes(),
             PublicKey::PublicKeyV1(pubkey) => pubkey.to_bytes(),
+            PublicKey::PublicKeyV127(pubkey) => pubkey.to_bytes(),
         }
     }
 
@@ -773,6 +844,7 @@ impl PublicKey {
         match self {
             PublicKey::PublicKeyV0(pubkey) => pubkey.get_ser_len(),
             PublicKey::PublicKeyV1(pubkey) => pubkey.get_ser_len(),
+            PublicKey::PublicKeyV127(pubkey) => pubkey.get_ser_len(),
         }
     }
 
@@ -799,6 +871,9 @@ impl PublicKey {
             <PublicKey!["1"]>::VERSION => {
                 Ok(PublicKeyVariant!["1"](<PublicKey!["1"]>::from_bytes(rest)?))
             }
+            <PublicKey!["127"]>::VERSION => Ok(PublicKeyVariant!["127"](
+                <PublicKey!["127"]>::from_bytes(rest)?,
+            )),
             _ => Err(MassaSignatureError::InvalidVersionError(format!(
                 "Unknown PublicKey version: {}",
                 version
@@ -823,7 +898,15 @@ impl std::hash::Hash for PublicKey {
     }
 }
 
-#[transition::impl_version(versions("0", "1"))]
+#[transition::impl_version(versions("127"))]
+#[allow(clippy::derived_hash_with_manual_eq)]
+impl std::hash::Hash for PublicKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.registered.hash(state);
+    }
+}
+
+#[transition::impl_version(versions("0", "1", "127"))]
 impl PartialOrd for PublicKey {
     fn partial_cmp(&self, other: &PublicKey) -> Option<Ordering> {
         Some(self.cmp(other))
@@ -844,7 +927,14 @@ impl Ord for PublicKey {
     }
 }
 
-#[transition::impl_version(versions("0", "1"))]
+#[transition::impl_version(versions("127"))]
+impl Ord for PublicKey {
+    fn cmp(&self, other: &PublicKey) -> Ordering {
+        self.registered.cmp(&other.registered)
+    }
+}
+
+#[transition::impl_version(versions("0", "1", "127"))]
 impl std::fmt::Display for PublicKey {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(
@@ -856,7 +946,7 @@ impl std::fmt::Display for PublicKey {
     }
 }
 
-#[transition::impl_version(versions("0", "1"))]
+#[transition::impl_version(versions("0", "1", "127"))]
 impl std::fmt::Debug for PublicKey {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{}", self)
@@ -987,6 +1077,44 @@ impl PublicKey {
             data[..Self::PUBLIC_KEY_SIZE_BYTES].try_into().unwrap();
         Ok(PublicKey {
             mldsa: Arc::new(bytes),
+        })
+    }
+}
+
+#[transition::impl_version(versions("127"), structures("PublicKey"))]
+impl PublicKey {
+    /// Size of the reference: the hash of the bytes of the registered key
+    pub const PUBLIC_KEY_SIZE_BYTES: usize = HASH_SIZE_BYTES;
+
+    /// Return the total length after serialization
+    pub fn get_ser_len(&self) -> usize {
+        Self::VERSION_VARINT_SIZE_BYTES + Self::PUBLIC_KEY_SIZE_BYTES
+    }
+
+    /// Return the bytes representing the reference: the version, then the hash
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let version_serializer = U64VarIntSerializer::new();
+        let mut bytes: Vec<u8> =
+            Vec::with_capacity(Self::VERSION_VARINT_SIZE_BYTES + Self::PUBLIC_KEY_SIZE_BYTES);
+        version_serializer
+            .serialize(&Self::VERSION, &mut bytes)
+            .unwrap();
+        bytes.extend_from_slice(self.registered.to_bytes());
+        bytes
+    }
+
+    /// Deserialize a reference from bytes, without the version.
+    ///
+    /// IMPORTANT: providing more bytes than needed does not result in an error.
+    pub fn from_bytes(data: &[u8]) -> Result<PublicKey, MassaSignatureError> {
+        if data.len() < Self::PUBLIC_KEY_SIZE_BYTES {
+            return Err(MassaSignatureError::ParsingError(
+                "public key registry reference byte array is of invalid size".to_string(),
+            ));
+        }
+        let bytes: [u8; HASH_SIZE_BYTES] = data[..Self::PUBLIC_KEY_SIZE_BYTES].try_into().unwrap();
+        Ok(PublicKey {
+            registered: Hash::from_bytes(&bytes),
         })
     }
 }
@@ -1859,6 +1987,75 @@ mod tests {
         assert!(KeyPair::from_bytes(&bytes).is_err());
         assert!(PublicKey::from_bytes(&bytes).is_err());
         assert!(Signature::from_bytes(&bytes).is_err());
+    }
+
+    #[test]
+    #[serial]
+    fn test_public_key_registry_reference() {
+        let hash = Hash::compute_from("Hello World!".as_bytes());
+        for version in [0u64, 1] {
+            let keypair = KeyPair::generate(version).unwrap();
+            let public_key = keypair.get_public_key();
+            let reference = public_key.registry_reference();
+
+            // the reference is the hash of the bytes of the key, behind its own version
+            assert!(!public_key.is_registry_reference());
+            assert!(public_key.registry_reference_hash().is_none());
+            assert!(reference.is_registry_reference());
+            assert_eq!(
+                reference.get_version(),
+                PUBLIC_KEY_REGISTRY_REFERENCE_VERSION
+            );
+            assert_eq!(
+                reference.registry_reference_hash(),
+                Some(Hash::compute_from(&public_key.to_bytes()))
+            );
+            let bytes = reference.to_bytes();
+            assert_eq!(bytes.len(), 1 + HASH_SIZE_BYTES);
+            assert_eq!(bytes.len(), reference.get_ser_len());
+            assert_eq!(bytes[0], PUBLIC_KEY_REGISTRY_REFERENCE_VERSION as u8);
+            assert_eq!(
+                &bytes[1..],
+                Hash::compute_from(&public_key.to_bytes()).to_bytes()
+            );
+
+            // it refers to that key only, and the reference of a reference is itself
+            assert!(reference.is_registry_reference_to(&public_key));
+            assert!(!reference
+                .is_registry_reference_to(&KeyPair::generate(version).unwrap().get_public_key()));
+            assert!(!reference.is_registry_reference_to(&reference));
+            assert!(!public_key.is_registry_reference_to(&public_key));
+            assert_eq!(reference.registry_reference(), reference);
+            assert_ne!(reference, public_key);
+
+            // round trips: bytes, deserializer, string, JSON
+            assert_eq!(PublicKey::from_bytes(&bytes).unwrap(), reference);
+            let mut buffer = bytes.clone();
+            buffer.extend_from_slice(&[7u8; 3]);
+            let (rest, deserialized) = PublicKeyDeserializer::new()
+                .deserialize::<DeserializeError>(&buffer)
+                .unwrap();
+            assert_eq!(rest, &[7u8; 3]);
+            assert_eq!(deserialized, reference);
+            assert_eq!(
+                PublicKey::from_str(&reference.to_string()).unwrap(),
+                reference
+            );
+            let json = serde_json::to_string(&reference).unwrap();
+            assert_eq!(serde_json::from_str::<PublicKey>(&json).unwrap(), reference);
+            assert!(PublicKey::from_bytes(&bytes[..bytes.len() - 1]).is_err());
+
+            // a reference verifies nothing, alone or in a batch
+            let signature = keypair.sign(&hash).unwrap();
+            public_key.verify_signature(&hash, &signature).unwrap();
+            assert!(reference.verify_signature(&hash, &signature).is_err());
+            assert!(verify_signature_batch(&[
+                (hash, signature.clone(), public_key.clone()),
+                (hash, signature.clone(), reference.clone()),
+                (hash, signature.clone(), public_key.clone()),
+            ])
+            .is_err());
+        }
     }
 
     #[test]

@@ -178,6 +178,28 @@ pub fn create_operation_with_expire_period(
     Operation::new_verifiable(content, OperationSerializer::new(), keypair, *CHAINID).unwrap()
 }
 
+/// Creates an operation like `create_operation_with_expire_period`, whose creator is given by
+/// a reference to its public key in the on-chain public key registry instead of the key.
+pub fn create_operation_by_registry_reference_with_expire_period(
+    keypair: &KeyPair,
+    expire_period: u64,
+) -> SecureShareOperation {
+    let recv_keypair = KeyPair::generate(0).unwrap();
+
+    let op = OperationType::Transaction {
+        recipient_address: Address::from_public_key(&recv_keypair.get_public_key()),
+        amount: Amount::default(),
+    };
+    let content = Operation {
+        fee: Amount::default(),
+        op,
+        expire_period,
+    };
+    content
+        .new_verifiable_by_registry_reference(OperationSerializer::new(), keypair, *CHAINID)
+        .unwrap()
+}
+
 /// Create an ExecuteSC operation with too much gas.
 pub fn create_execute_sc_op_with_too_much_gas(
     keypair: &KeyPair,

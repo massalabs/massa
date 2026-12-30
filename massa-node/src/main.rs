@@ -901,6 +901,7 @@ async fn launch(
         consensus_controller.clone(),
         bootstrap_state.peers,
         pool_controller.clone(),
+        execution_controller.clone(),
         shared_storage.clone(),
         protocol_channels,
         mip_store.clone(),

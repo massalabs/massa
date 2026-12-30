@@ -488,15 +488,41 @@ impl ExecutionState {
             ));
         }
 
+        // On-chain public key registry (see `massa_models::public_key_registry`).
+        let max_spending = operation.get_max_spending(self.config.roll_price);
+        if operation.content_creator_pub_key.is_registry_reference() {
+            // The sender is given by a reference to its public key in the registry, and the
+            // signature was verified against the registered key: the key has to be recorded.
+            if context.get_registered_public_key(&sender_addr).is_none() {
+                return Err(ExecutionError::IncludeOperationError(
+                    "the public key of the sender is given by reference but is not in the public key registry".to_string(),
+                ));
+            }
+        } else {
+            // The sender gave its public key in full: record it if it has to be. The sender
+            // pays the storage, from the coins that the operation does not commit (its
+            // maximum spending, fee included). This comes before the balance checks below,
+            // which must see the balance that the operation can spend.
+            context
+                .register_public_key(
+                    &sender_addr,
+                    &operation.content_creator_pub_key,
+                    max_spending,
+                )
+                .map_err(|err| {
+                    ExecutionError::IncludeOperationError(format!(
+                        "could not record the public key of the sender: {}",
+                        err
+                    ))
+                })?;
+        }
+
         // Compute the minimal amount of coins the sender is allowed to have after the execution of this op based on `op.max_spending`.
         // Note that the max spending might exceed the sender's balance.
         let creator_initial_balance = context
             .get_balance(&sender_addr)
             .unwrap_or_else(Amount::zero);
-        context.creator_min_balance = Some(
-            creator_initial_balance
-                .saturating_sub(operation.get_max_spending(self.config.roll_price)),
-        );
+        context.creator_min_balance = Some(creator_initial_balance.saturating_sub(max_spending));
 
         // set the context origin operation ID
         // Note: set operation ID early as if context.transfer_coins fails, event_create will use

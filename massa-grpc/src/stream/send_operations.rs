@@ -3,6 +3,7 @@
 use crate::error::{match_for_io_error, GrpcError};
 use crate::server::MassaPublicGrpc;
 use futures_util::StreamExt;
+use massa_execution_exports::verify_operation_signature;
 use massa_models::operation::{OperationDeserializer, SecureShareOperation};
 use massa_models::secure_share::SecureShareDeserializer;
 use massa_models::timeslots::get_latest_block_slot_at_timestamp;
@@ -36,6 +37,7 @@ pub(crate) async fn send_operations(
     let config = grpc.grpc_config.clone();
     let storage = grpc.storage.clone_without_refs();
     let mip_store = grpc.keypair_factory.mip_store.clone();
+    let execution_controller = grpc.execution_controller.clone();
 
     // Create a channel for sending responses to the client
     let (tx, rx) = tokio::sync::mpsc::channel(config.max_channel_size);
@@ -126,15 +128,17 @@ pub(crate) async fn send_operations(
                                                 return Err(GrpcError::InvalidArgument("Operation fee is lower than the minimal fee. Your operation will never be included in a block.".into()));
                                             }
 
-                                            if !mip_store.is_keypair_version_accepted_at(res_operation.keypair_version(), now) {
+                                            if !mip_store.is_operation_keypair_accepted_at(&res_operation, now) {
                                                 return Err(GrpcError::InvalidArgument(format!(
-                                                    "Operation key pair version {} is not accepted at this time.",
-                                                    res_operation.keypair_version()
+                                                    "Operation with {} is not accepted at this time.",
+                                                    res_operation.keypair_description()
                                                 )));
                                             }
 
                                             if rest.is_empty() {
-                                                res_operation.verify_signature(config.chain_id)
+                                                // against the registered key of the final state if the operation
+                                                // gives its creator by a reference to the public key registry
+                                                verify_operation_signature(execution_controller.as_ref(), &res_operation, config.chain_id)
                                                     .map(|_| (res_operation.id.to_string(), res_operation))
                                                     .map_err(|e| e.into())
                                             } else {

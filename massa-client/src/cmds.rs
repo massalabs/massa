@@ -14,6 +14,9 @@ use massa_api_exports::{
 };
 use massa_models::node::NodeId;
 use massa_models::prehash::PreHashMap;
+use massa_models::public_key_registry::{
+    registered_public_key_from_datastore_value, PUBLIC_KEY_REGISTRY_DATASTORE_KEY,
+};
 use massa_models::timeslots::get_current_latest_block_slot;
 use massa_models::{
     address::Address,
@@ -1511,14 +1514,41 @@ async fn send_operation(
         expire_period += 1;
     };
 
-    let op = wallet.create_operation(
-        Operation {
-            fee,
-            expire_period,
-            op,
-        },
-        addr,
-    )?;
+    // An account whose public key is recorded in the on-chain public key registry, as of the
+    // final state, signs by reference: the operation carries a 33 byte reference to the key
+    // in place of the key. The key is recorded by the first operation that carries it. A
+    // version 0 key is never recorded: it is as small as a reference.
+    let by_registry_reference = match wallet.find_associated_public_key(&addr) {
+        Some(public_key) if public_key.get_version() != 0 => {
+            match client
+                .public
+                .get_datastore_entries(vec![DatastoreEntryInput {
+                    address: addr,
+                    key: PUBLIC_KEY_REGISTRY_DATASTORE_KEY.to_vec(),
+                }])
+                .await
+            {
+                Ok(entries) => entries
+                    .first()
+                    .and_then(|entry| entry.final_value.as_ref())
+                    .and_then(|value| registered_public_key_from_datastore_value(&addr, value))
+                    .is_some(),
+                Err(e) => rpc_error!(e),
+            }
+        }
+        _ => false,
+    };
+
+    let content = Operation {
+        fee,
+        expire_period,
+        op,
+    };
+    let op = if by_registry_reference {
+        wallet.create_operation_by_registry_reference(content, addr)?
+    } else {
+        wallet.create_operation(content, addr)?
+    };
 
     match client
         .public

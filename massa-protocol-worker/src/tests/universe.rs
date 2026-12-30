@@ -1,5 +1,6 @@
 use massa_channel::MassaChannel;
 use massa_consensus_exports::{ConsensusController, MockConsensusController};
+use massa_execution_exports::{ExecutionController, MockExecutionController};
 use massa_models::config::MIP_STORE_STATS_BLOCK_CONSIDERED;
 use massa_pool_exports::{MockPoolControllerWrapper, PoolController};
 use massa_pos_exports::{MockSelectorControllerWrapper, SelectorController};
@@ -60,6 +61,9 @@ pub struct ProtocolTestUniverse {
 pub struct ProtocolForeignControllers {
     pub consensus_controller: Box<MockConsensusController>,
     pub pool_controller: Box<MockPoolControllerWrapper>,
+    /// Read by the protocol for the on-chain public key registry only: without expectations,
+    /// it fails the test as soon as the protocol looks a public key up.
+    pub execution_controller: Box<MockExecutionController>,
     pub selector_controller: Box<MockSelectorControllerWrapper>,
     pub network_controller: Box<MockNetworkController>,
     pub peer_db: Arc<RwLock<MockPeerDBTrait>>,
@@ -70,6 +74,7 @@ impl ProtocolForeignControllers {
         Self {
             consensus_controller: Box::new(MockConsensusController::new()),
             pool_controller: Box::new(MockPoolControllerWrapper::new()),
+            execution_controller: Box::new(MockExecutionController::new()),
             selector_controller: Box::new(MockSelectorControllerWrapper::new()),
             network_controller: Box::new(MockNetworkController::new()),
             peer_db: Arc::new(RwLock::new(MockPeerDBTrait::new())),
@@ -89,6 +94,7 @@ impl TestUniverse for ProtocolTestUniverse {
                 controllers.selector_controller,
                 controllers.consensus_controller,
                 controllers.pool_controller,
+                controllers.execution_controller,
                 controllers.network_controller,
                 storage.clone(),
                 controllers.peer_db.clone(),
@@ -188,12 +194,13 @@ impl ProtocolTestUniverse {
     }
 }
 
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn start_protocol_controller_with_mock_network(
     config: ProtocolConfig,
     selector_controller: Box<dyn SelectorController>,
     consensus_controller: Box<dyn ConsensusController>,
     pool_controller: Box<dyn PoolController>,
+    execution_controller: Box<dyn ExecutionController>,
     network_controller: Box<dyn NetworkController>,
     storage: Storage,
     peer_db: SharedPeerDB,
@@ -267,6 +274,7 @@ pub fn start_protocol_controller_with_mock_network(
         network_controller,
         consensus_controller,
         pool_controller,
+        Arc::from(execution_controller),
         (sender_blocks, receiver_blocks),
         (sender_endorsements, receiver_endorsements),
         (sender_operations, receiver_operations),

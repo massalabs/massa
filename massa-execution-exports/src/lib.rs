@@ -60,7 +60,10 @@ mod types;
 pub use channels::ExecutionChannels;
 #[cfg(feature = "test-exports")]
 pub use controller_traits::MockExecutionController;
-pub use controller_traits::{ExecutionController, ExecutionManager, ReadOnlyExecutionFuture};
+pub use controller_traits::{
+    get_final_registered_public_keys, verify_operation_signature, ExecutionController,
+    ExecutionManager, ReadOnlyExecutionFuture,
+};
 pub use error::{ExecutionError, ExecutionQueryError};
 pub use event_store::EventStore;
 pub use massa_sc_runtime::{CondomLimits, GasCosts};
